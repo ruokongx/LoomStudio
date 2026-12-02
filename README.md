@@ -29,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.3.1+26.1.jar` → 用于 26.1
-  - `loomstudio-0.3.1+26.2.jar` → 用于 26.2
-  - `loomstudio-0.3.1+26.3.jar` → 用于 26.3
+  - `loomstudio-0.3.2+26.1.jar` → 用于 26.1
+  - `loomstudio-0.3.2+26.2.jar` → 用于 26.2
+  - `loomstudio-0.3.2+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -62,7 +62,8 @@
   - 预览层列右键可上移/下移/删除图层，支持撤回/重做/重置
   - 「更多」菜单内可查看当前工程详情（所需底色旗 / 染料 / 图案物品数量），也可重置、删除图层、切换显示模式
   - 工程界面右上角红叉直接返回织布界面
-- **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
+  - 大预览悬停显示单面旗帜信息（底色 + 各层图案/颜色）；工程多旗帜预览不显示
+  - 图案材料名称不区分颜色（例如只显示「波纹边」，不显示「白色波纹边」）- **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **导入/导出**
   - 导入：`.banner`、Banner Writer 代码、Loombook JSON、`/give` 命令（自动嗅探）
   - 导出：`.banner` / JSON 文件，或复制 banner code 到剪贴板
@@ -87,7 +88,7 @@
 - `defaultCompactRows`：工程网格默认是否使用重叠显示，默认关闭（与工程「更多」里的显示模式联动）。
 
 `config/loomstudio/dictionary.txt`：旗帜字典数据（首次运行自动释放内置字典），格式为每行
-`字符,纵向格数,列数,行:列:底色[:图案:颜色]...`，可直接替换以更新字典。
+`字符,纵向格数,列数,行:列:底色[:图案:颜色]...`，可直接替换以更新字典。内置字典包含中文字符与 26 个英文字母（大小写各一份，单面旗帜一个字母）。
 
 ## 构建
 
@@ -104,7 +105,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.3.1+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.3.2+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试
@@ -124,6 +125,7 @@ gradlew runClient  # 开发环境启动游戏（默认 26.3）
 - [MinecraftBannerDesigner](https://github.com/345ljh/MinecraftBannerDesigner) — 345ljh
 - [Creative Crafting Menus](https://codeberg.org/chililisoup/CreativeCraftingMenus) — chililisoup
 - [Banner Writer](https://banner-writer.web.app/) — Electra（仅旗帜代码格式兼容）
+- [水栖Euphon](https://space.bilibili.com/503514777) — **旗帜字典数据来源**：字典中的大部分旗帜设计整理自其 B 站视频，特此致谢
 
 开发辅助（AI）：DeepSeek V4、Qwen4（代码编写与调试辅助）。
 

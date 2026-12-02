@@ -252,5 +252,6 @@
   "gui.loomstudio.details_base": "底色：%s",
   "gui.loomstudio.details_no_layers": "（无图案层）",
   "gui.loomstudio.details_empty": "没有可显示的旗帜",
+  "gui.loomstudio.preview_info_title": "旗帜信息",
   "gui.loomstudio.tooltip_project_grid": "滚轮缩放 / 按住左键拖动平移 / 单击选择 / Shift+单击区间选择"
 }

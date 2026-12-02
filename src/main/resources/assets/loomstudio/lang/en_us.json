@@ -252,5 +252,6 @@
   "gui.loomstudio.details_base": "Base color: %s",
   "gui.loomstudio.details_no_layers": "(no pattern layers)",
   "gui.loomstudio.details_empty": "No banners to show",
+  "gui.loomstudio.preview_info_title": "Banner info",
   "gui.loomstudio.tooltip_project_grid": "Scroll to zoom / drag to pan / click to select / Shift+click to select a range"
 }

@@ -71,16 +71,20 @@ public final class BannerDictionary {
             return List.of();
         }
         List<Entry> exact = new ArrayList<>();
+        List<Entry> ignoreCase = new ArrayList<>();
         List<Entry> partial = new ArrayList<>();
         String lower = q.toLowerCase(Locale.ROOT);
         for (Entry e : entries) {
             String k = e.key();
-            if (k.equals(q) || k.equalsIgnoreCase(q)) {
+            if (k.equals(q)) {
                 exact.add(e);
+            } else if (k.equalsIgnoreCase(q)) {
+                ignoreCase.add(e);
             } else if (k.toLowerCase(Locale.ROOT).contains(lower)) {
                 partial.add(e);
             }
         }
+        exact.addAll(ignoreCase);
         exact.addAll(partial);
         if (exact.size() > 200) {
             return new ArrayList<>(exact.subList(0, 200));

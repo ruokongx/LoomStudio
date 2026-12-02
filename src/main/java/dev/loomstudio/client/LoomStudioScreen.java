@@ -1153,9 +1153,32 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             }
         }
 
+        // 大预览悬停信息：只对单面旗帜生效；工程多旗帜预览不显示，避免误把网格当成一面旗
+        if (interactive && target != null && target.project() == null && target.base() != null
+            && mouseX >= fx && mouseX < fx + PREVIEW_W && mouseY >= fy && mouseY < fy + PREVIEW_H) {
+            this.setHoverTooltipLines(graphics, this.previewInfoTooltip(target), mouseX, mouseY);
+        }
+
         if (this.mode == Mode.LIBRARY && this.materialsEntry == null) {
             this.drawLibraryPreviewExtras(graphics, fx, fy, mouseX, mouseY);
         }
+    }
+
+    /** 大预览悬停提示：底色 + 每层图案/颜色。 */
+    private List<Component> previewInfoTooltip(PreviewTarget target) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(tr("gui.loomstudio.preview_info_title"));
+        lines.add(tr("gui.loomstudio.details_base",
+            this.colorName(DyeColor.byId(target.base().getId()))));
+        int index = 1;
+        for (BannerPatternLayers.Layer layer : target.layers().layers()) {
+            lines.add(Component.literal(index++ + ". " + this.patternName(layer.pattern())
+                + " / " + this.colorName(layer.color())));
+        }
+        if (target.layers().layers().isEmpty()) {
+            lines.add(tr("gui.loomstudio.details_no_layers"));
+        }
+        return lines;
     }
 
     /** 解析右预览区当前显示内容：收藏库模式看选中条目；无选中时看右栏旗帜槽实时内容。 */
@@ -5324,8 +5347,17 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         return name;
     }
 
+    /** 图案名（不带颜色）：图案物品和材料清单本身不区分颜色，层信息里再单独拼颜色。 */
     private String patternName(Holder<BannerPattern> pattern) {
-        return trs(pattern.value().translationKey() + ".white");
+        String colored = trs(pattern.value().translationKey() + ".white");
+        String white = this.colorName(DyeColor.WHITE);
+        if (white != null && !white.isEmpty() && colored.startsWith(white)) {
+            String stripped = colored.substring(white.length()).trim();
+            if (!stripped.isEmpty()) {
+                return stripped;
+            }
+        }
+        return colored;
     }
 
     /** numeric 图案 ID → 当前语言下的图案名（找不到注册项时返回 ?）。 */
