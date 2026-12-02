@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.loomstudio.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SlotAccessor",
+    "GuiMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

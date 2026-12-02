@@ -1,0 +1,108 @@
+> **本项目已停止维护，欢迎 Fork 后自行修改和发布。**
+
+# LoomStudio（织布工坊）
+
+面向《我的世界》Java 版 **26.3 / Fabric / 纯客户端** 的整合型旗帜织布模组。
+
+在第三方服务器纯生存环境下，用多面旗帜拼成大型图案（旗帜画）。融合了多款旗帜工具的思路与格式：
+
+- **Better Looms**：自定义织布机界面、全图案平铺、点击直接完成操作
+- **Loombook**：收藏库、材料清单、批量自动制作
+- **MinecraftBannerDesigner**：`.banner` 大型旗帜画工程格式与颜色/图案映射
+- **Banner Writer**：旗帜代码（banner code）文本格式兼容
+
+对服务器只发送正常的「打开织布机 + 槽位点击」包；无命令、无联网、无欺骗。
+
+## 预览
+
+<img src="docs/screenshots/loom-main.png" width="640" alt="织布机主界面：色板、图案网格、大预览与图层列">
+
+<img src="docs/screenshots/library.png" width="640" alt="收藏库：多选、条目列表与右侧预览">
+
+<img src="docs/screenshots/project.png" width="640" alt="工程模式：多旗帜网格、缩放显示与选中制作">
+
+## 支持版本
+
+**仅支持 Minecraft Java 版 26.3**（Fabric Loader ≥ 0.20.1、Fabric API 对应 26.3、Java ≥ 25）。
+
+- 本模组没有做多版本适配，代码直接使用 26.3 的官方命名与新版 GUI 提取式渲染 API
+  （`GuiGraphicsExtractor`、`extractBackground` / `extractRenderState` 等），无法在 1.21.x、1.20.x 或更早版本编译/运行。
+- 源码与文档里出现的「1.20.5+」「1.13–1.20.4」等字样，只是旗帜组件/命令文本格式所属的原版版本说明，
+  **不代表本模组支持这些版本**。
+- `fabric.mod.json` 中写的是 `"minecraft": "~26.3"`，含义是仅 26.3.x 补丁版本，不会匹配 1.2x 等旧版本。
+
+## 下载与安装
+
+编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)。
+
+1. 安装 Minecraft Java 版 26.3 + Fabric Loader（≥ 0.20.1）
+2. 安装对应 26.3 的 Fabric API
+3. 把本模组 jar 放进 `.minecraft/mods/`
+4. 启动游戏即可（纯客户端模组，服务器无需安装）
+
+> 仓库内不提交编译产物（`build/` 已被 .gitignore 忽略），需要自行构建见下方「构建」。
+
+## 功能
+
+- **自定义织布机界面**（替换原版 LoomScreen）
+  - 左：16 色色板，点击自动把对应染料放进染料槽
+  - 中：42 图案 6×8 平铺网格，点击自动完成一层并把产物放回旗帜槽
+  - 右：大预览 + 1~6 层竖列（悬停图层可预览叠加/删除效果）
+  - 键盘模式：染料 `Ctrl+1234/QWER/ASDF/ZXCV`；图案基础层 `12345678/qwertyui/asdfghjk/zxcvbnm,`，Shift 层承接后 16 格
+  - 设置：点击间隔、键盘模式、工程网格默认重叠显示
+- **收藏库**：保存/删除/重命名/多选/双击编辑；右键菜单（制作/编辑/导出/详情/重命名/删除）；材料清单、排序、导出
+- **工程模式**：`.banner` 多旗帜工程网格
+  - 网格支持滚轮缩放（以鼠标为中心）与左键拖动平移；标准/重叠两种显示模式
+  - 点选格子选择性制作、进度追踪、颜色替换
+  - 预览层列右键可上移/下移/删除图层，支持撤回/重做/重置
+- **导入/导出**
+  - 导入：`.banner`、Banner Writer 代码、Loombook JSON、`/give` 命令（自动嗅探）
+  - 导出：`.banner` / JSON 文件，或复制 banner code 到剪贴板
+  - 游戏内文件选择器（默认下载目录，可切换盘符）、导入预览、导出面板
+- **旗帜字典**：内置可搜索的单字符字典（数据可在 `config/loomstudio/dictionary.txt` 替换），搜索后右侧预览并导入收藏库/载入工程
+- **材料预检**：选中设计显示所需底色 + 染料数量 + 图案物品；缺料时弹窗提示
+
+## 配置
+
+`config/loomstudio/config.json`：
+
+```json
+{
+  "clickIntervalMs": 200,
+  "keyboardMode": true,
+  "defaultCompactRows": false
+}
+```
+
+- `clickIntervalMs`：自动制作每次槽位点击的间隔（毫秒），默认 200（每秒约 5 次）。
+- `keyboardMode`：键盘模式开关，默认开启（也可在界面内「设置」里改，保存即写回本文件）。
+- `defaultCompactRows`：工程网格默认是否使用重叠显示，默认关闭（与工程「更多」里的显示模式联动）。
+
+`config/loomstudio/dictionary.txt`：旗帜字典数据（首次运行自动释放内置字典），格式为每行
+`字符,纵向格数,列数,行:列:底色[:图案:颜色]...`，可直接替换以更新字典。
+
+## 构建
+
+需要 JDK 25。使用项目内 Gradle Wrapper（在 `loomstudio/` 目录下）：
+
+```bash
+gradlew build      # 产出 build/libs/loomstudio-0.1.0+26.3.jar
+gradlew test       # 运行单元测试
+gradlew runClient  # 开发环境启动游戏
+```
+
+> 构建需设 `JAVA_HOME` 指向 JDK 25。
+
+## 许可与致谢
+
+本项目以 **MIT** 许可发布，作者 RuoKong，详见 [LICENSE](LICENSE)。
+
+感谢以下项目与创作者（本项目为面向 MC 26.3 的独立实现，参考了它们的设计思路、文件格式或映射数据）：
+
+- [Better Looms](https://github.com/FridayFaerie/better-looms) — FridayFaerie
+- [Loombook](https://github.com/dogwhale65/loombook) — dogwhale65 / Nightfall Studios
+- [MinecraftBannerDesigner](https://github.com/345ljh/MinecraftBannerDesigner) — 345ljh
+- [Creative Crafting Menus](https://codeberg.org/chililisoup/CreativeCraftingMenus) — chililisoup
+- [Banner Writer](https://banner-writer.web.app/) — Electra（仅旗帜代码格式兼容）
+
+第三方版权与完整许可证文本见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

@@ -1,0 +1,26 @@
+LoomStudio（织布工坊）
+Copyright (c) 2026 RuoKong
+
+本模组以 MIT 许可证发布，完整许可文本见 LICENSE。
+
+本项目参考了以下第三方项目的设计思路、文件格式或映射数据：
+
+- Better Looms — Copyright (c) 2026 FridayFaerie
+  https://github.com/FridayFaerie/better-looms
+
+- Loombook — Copyright (c) 2025 dogwhale65
+  https://github.com/dogwhale65/loombook
+
+- MinecraftBannerDesigner — Copyright (c) 2025 345ljh
+  https://github.com/345ljh/MinecraftBannerDesigner
+
+- Creative Crafting Menus — Copyright (c) 2026 chililisoup
+  https://codeberg.org/chililisoup/CreativeCraftingMenus
+  （MC 26.3 Fabric 构建配置与 GUI API 用法参考）
+
+- Banner Writer — 作者 Electra
+  https://banner-writer.web.app/
+  （网页工具，未提供开源代码仓库；本项目仅兼容其旗帜代码文本格式，未使用其代码）
+
+上述开源项目均以 MIT 许可证发布；各自的版权声明与完整许可证文本见
+THIRD-PARTY-NOTICES.md。
