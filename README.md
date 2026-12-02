@@ -29,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.2.2+26.1.jar` → 用于 26.1
-  - `loomstudio-0.2.2+26.2.jar` → 用于 26.2
-  - `loomstudio-0.2.2+26.3.jar` → 用于 26.3
+  - `loomstudio-0.3.0+26.1.jar` → 用于 26.1
+  - `loomstudio-0.3.0+26.2.jar` → 用于 26.2
+  - `loomstudio-0.3.0+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -56,14 +56,18 @@
 - **收藏库**：保存/删除/重命名/多选/双击编辑；右键菜单（制作/编辑/导出/详情/重命名/删除）；材料清单、排序、导出
 - **工程模式**：`.banner` 多旗帜工程网格
   - 网格支持滚轮缩放（以鼠标为中心）与左键拖动平移；标准/重叠两种显示模式
-  - 点选格子选择性制作、进度追踪、颜色替换
+  - 单击选择格子；**Shift+单击矩形区间选择**；全选 / 反选 / 颜色替换
+  - **批量制作逐面预检材料**：缺料或背包满时自动暂停并保存进度；关界面补材料后载入工程点「继续」即可接着做
+  - 制作顺序为从上到下、每行从左到右；完成格子会标绿
   - 预览层列右键可上移/下移/删除图层，支持撤回/重做/重置
+  - 工程界面右上角红叉直接返回织布界面
+- **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **导入/导出**
   - 导入：`.banner`、Banner Writer 代码、Loombook JSON、`/give` 命令（自动嗅探）
   - 导出：`.banner` / JSON 文件，或复制 banner code 到剪贴板
   - 游戏内文件选择器（默认下载目录，可切换盘符）、导入预览、导出面板
 - **旗帜字典**：内置可搜索的单字符字典（数据可在 `config/loomstudio/dictionary.txt` 替换），搜索后右侧预览并导入收藏库/载入工程
-- **材料预检**：选中设计显示所需底色 + 染料数量 + 图案物品；缺料时弹窗提示
+- **材料预检**：制作前显示所需底色 + 染料数量 + 图案物品；工程批量制作时按面预检，缺料自动暂停
 
 ## 配置
 
@@ -99,7 +103,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.2.2+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.3.0+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试
@@ -119,5 +123,7 @@ gradlew runClient  # 开发环境启动游戏（默认 26.3）
 - [MinecraftBannerDesigner](https://github.com/345ljh/MinecraftBannerDesigner) — 345ljh
 - [Creative Crafting Menus](https://codeberg.org/chililisoup/CreativeCraftingMenus) — chililisoup
 - [Banner Writer](https://banner-writer.web.app/) — Electra（仅旗帜代码格式兼容）
+
+开发辅助（AI）：DeepSeek V4、Qwen4（代码编写与调试辅助）。
 
 第三方版权与完整许可证文本见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。

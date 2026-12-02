@@ -2,21 +2,38 @@ package dev.loomstudio.client;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * LoomStudio 配置（JSON 文件）。当前仅「点击间隔」一项，后续里程碑扩展配置界面。
+ * LoomStudio 配置（JSON 文件）。
  *
- * <p>文件位于 config/loomstudio/config.json。
+ * <p>文件位于 config/loomstudio/config.json。除界面设置外，也保存工程批量制作的
+ * 「暂停进度」，这样玩家可以关闭界面去补材料/存旗帜，再回来继续。
  */
 public final class LoomStudioConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    /** 未完成工程制作的进度（最多一条：同一时间只继续一个工程）。 */
+    public static final class ProjectProgress {
+        public String projectHash = "";
+        public String projectName = "";
+        /** 用户选择的起始底色覆盖；-1 表示按设计原底色。 */
+        public int baseOverride = -1;
+        /** 本次制作计划的总面数。 */
+        public int total = 0;
+        /** 剩余待制作格子，元素为 [row, col]。 */
+        public List<int[]> remaining = new ArrayList<>();
+    }
 
     private final Path file;
 
@@ -28,6 +45,9 @@ public final class LoomStudioConfig {
 
     /** 工程网格默认使用重叠显示（行距 1 格，上下行旗面重叠半格）。默认关闭。 */
     public boolean defaultCompactRows = false;
+
+    /** 未完成的工程制作进度；null 表示没有。 */
+    public ProjectProgress projectProgress;
 
     public LoomStudioConfig(Path file) {
         this.file = file;
@@ -46,6 +66,33 @@ public final class LoomStudioConfig {
                 if (o.has("defaultCompactRows")) {
                     this.defaultCompactRows = o.get("defaultCompactRows").getAsBoolean();
                 }
+                if (o.has("projectProgress") && o.get("projectProgress").isJsonObject()) {
+                    JsonObject p = o.getAsJsonObject("projectProgress");
+                    ProjectProgress progress = new ProjectProgress();
+                    if (p.has("projectHash")) {
+                        progress.projectHash = p.get("projectHash").getAsString();
+                    }
+                    if (p.has("projectName")) {
+                        progress.projectName = p.get("projectName").getAsString();
+                    }
+                    if (p.has("baseOverride")) {
+                        progress.baseOverride = p.get("baseOverride").getAsInt();
+                    }
+                    if (p.has("total")) {
+                        progress.total = p.get("total").getAsInt();
+                    }
+                    if (p.has("remaining") && p.get("remaining").isJsonArray()) {
+                        for (JsonElement e : p.getAsJsonArray("remaining")) {
+                            if (e.isJsonArray() && e.getAsJsonArray().size() >= 2) {
+                                JsonArray cell = e.getAsJsonArray();
+                                progress.remaining.add(new int[] {cell.get(0).getAsInt(), cell.get(1).getAsInt()});
+                            }
+                        }
+                    }
+                    if (!progress.remaining.isEmpty()) {
+                        this.projectProgress = progress;
+                    }
+                }
             }
         } catch (Exception ignored) {
             // 配置损坏时使用默认值
@@ -61,9 +108,49 @@ public final class LoomStudioConfig {
             o.addProperty("clickIntervalMs", this.clickIntervalMs);
             o.addProperty("keyboardMode", this.keyboardMode);
             o.addProperty("defaultCompactRows", this.defaultCompactRows);
+            if (this.projectProgress != null) {
+                JsonObject p = new JsonObject();
+                p.addProperty("projectHash", this.projectProgress.projectHash);
+                p.addProperty("projectName", this.projectProgress.projectName);
+                p.addProperty("baseOverride", this.projectProgress.baseOverride);
+                p.addProperty("total", this.projectProgress.total);
+                JsonArray cells = new JsonArray();
+                for (int[] cell : this.projectProgress.remaining) {
+                    JsonArray c = new JsonArray();
+                    c.add(cell[0]);
+                    c.add(cell[1]);
+                    cells.add(c);
+                }
+                p.add("remaining", cells);
+                o.add("projectProgress", p);
+            }
             Files.writeString(file, GSON.toJson(o), StandardCharsets.UTF_8);
         } catch (IOException ignored) {
             // 忽略
         }
+    }
+
+    /** 是否有与指定工程匹配的未完成进度。 */
+    public boolean hasProjectProgress(String hash, String name) {
+        return this.projectProgress != null
+            && this.projectProgress.projectHash.equals(hash)
+            && this.projectProgress.projectName.equals(name)
+            && !this.projectProgress.remaining.isEmpty();
+    }
+
+    public void setProjectProgress(String hash, String name, int baseOverride, int total, List<int[]> remaining) {
+        ProjectProgress p = new ProjectProgress();
+        p.projectHash = hash == null ? "" : hash;
+        p.projectName = name == null ? "" : name;
+        p.baseOverride = baseOverride;
+        p.total = total;
+        for (int[] cell : remaining) {
+            p.remaining.add(new int[] {cell[0], cell[1]});
+        }
+        this.projectProgress = p;
+    }
+
+    public void clearProjectProgress() {
+        this.projectProgress = null;
     }
 }

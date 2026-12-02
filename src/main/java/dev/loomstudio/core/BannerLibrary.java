@@ -86,7 +86,8 @@ public final class BannerLibrary {
                 return List.of();
             }
             List<BannerDesign> out = new ArrayList<>();
-            for (int r = 0; r < project.rows(); r++) {
+            // 工程坐标 row 0 在底部：制作顺序从最上面一行（rows-1）开始，逐行向下
+            for (int r = project.rows() - 1; r >= 0; r--) {
                 for (int c = 0; c < project.cols(); c++) {
                     BannerDesign d = project.designAt(r, c);
                     if (d != null) {
