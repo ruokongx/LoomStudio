@@ -29,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.2.1+26.1.jar` → 用于 26.1
-  - `loomstudio-0.2.1+26.2.jar` → 用于 26.2
-  - `loomstudio-0.2.1+26.3.jar` → 用于 26.3
+  - `loomstudio-0.2.2+26.1.jar` → 用于 26.1
+  - `loomstudio-0.2.2+26.2.jar` → 用于 26.2
+  - `loomstudio-0.2.2+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -99,7 +99,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.2.1+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.2.2+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试

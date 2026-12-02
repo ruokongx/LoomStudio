@@ -262,6 +262,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private int bannerAtlasW = 256;
     private int bannerAtlasH = 256;
     private boolean mouseDown;
+    /** 26.1/26.2 的鼠标按钮编号是 0=左/1=右，26.3+ 改成 1=左/3=右。 */
+    private int mouseLeftButton = 1;
+    private int mouseRightButton = 3;
     private DyeColor selectedDye = DyeColor.WHITE;
     private int selectedPatternIndex = -1;
     private boolean hasMaxPatterns;
@@ -425,6 +428,14 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     public LoomStudioScreen(LoomMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, IMAGE_W, IMAGE_H);
+        String mcVersion = FabricLoader.getInstance()
+            .getModContainer("minecraft")
+            .map(container -> container.getMetadata().getVersion().getFriendlyString())
+            .orElse("");
+        if (mcVersion.startsWith("26.1") || mcVersion.startsWith("26.2")) {
+            this.mouseLeftButton = 0;
+            this.mouseRightButton = 1;
+        }
         menu.registerUpdateListener(this::containerChanged);
     }
 
@@ -3108,22 +3119,22 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        this.mouseDown = event.button() == 1;
+        this.mouseDown = this.isLeftClick(event);
         if (this.messageOpen) {
-            return event.button() == 1 ? this.clickMessage(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickMessage(event.x(), event.y()) : true;
         }
         if (this.layerMenuOpen) {
             return this.clickLayerMenu(event.x(), event.y());
         }
         if (this.crafting) {
-            if (event.button() == 1 && this.inButton(event.x(), event.y(), this.leftPos + 14, this.topPos + 103, 56)) {
+            if (this.isLeftClick(event) && this.inButton(event.x(), event.y(), this.leftPos + 14, this.topPos + 103, 56)) {
                 this.stopCraft();
                 return true;
             }
             return true;
         }
         if (this.renaming) {
-            if (event.button() != 1) {
+            if (!this.isLeftClick(event)) {
                 return true;
             }
             int px = this.leftPos + 40;
@@ -3148,32 +3159,32 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             return true;
         }
         if (this.filePickerOpen) {
-            return event.button() == 1 ? this.clickFilePicker(event) : true;
+            return this.isLeftClick(event) ? this.clickFilePicker(event) : true;
         }
         if (this.exportUiOpen) {
-            return event.button() == 1 ? this.clickExportUi(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickExportUi(event.x(), event.y()) : true;
         }
         if (this.layerDeleteOpen) {
-            return event.button() == 1 ? this.clickLayerDelete(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickLayerDelete(event.x(), event.y()) : true;
         }
         if (this.mode == Mode.SETTINGS) {
             // 设置页用浅色面板；未命中控件时把点击交回原版槽位处理，背包/右栏仍可正常操作。
-            if (event.button() == 1 && this.clickSettings(event.x(), event.y())) {
+            if (this.isLeftClick(event) && this.clickSettings(event.x(), event.y())) {
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
         }
         if (this.dictionaryOpen) {
-            return event.button() == 1 ? this.clickDictionary(event, doubleClick) : true;
+            return this.isLeftClick(event) ? this.clickDictionary(event, doubleClick) : true;
         }
         if (this.importTypeOpen) {
-            return event.button() == 1 ? this.clickImportType(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickImportType(event.x(), event.y()) : true;
         }
         if (this.pendingImport != null) {
-            return event.button() == 1 ? this.clickImportPreview(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickImportPreview(event.x(), event.y()) : true;
         }
         if (this.colorReplaceOpen) {
-            return event.button() == 1 ? this.clickColorReplace(event.x(), event.y()) : true;
+            return this.isLeftClick(event) ? this.clickColorReplace(event.x(), event.y()) : true;
         }
         if (this.materialsEntry != null) {
             int px = this.leftPos + 10;
@@ -3184,12 +3195,12 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             }
             return true;
         }
-        if (event.button() != 1) {
+        if (!this.isLeftClick(event)) {
             // 右键：层列弹出图层菜单（上移/下移/删除）；LIBRARY 模式下列表条目弹出右键菜单
-            if (event.button() == 3 && this.mode == Mode.PROJECT && this.rightClickLayerColumn(event.x(), event.y())) {
+            if (this.isRightClick(event) && this.mode == Mode.PROJECT && this.rightClickLayerColumn(event.x(), event.y())) {
                 return true;
             }
-            if (event.button() == 3 && this.mode == Mode.LIBRARY && this.rightClickLibrary(event.x(), event.y())) {
+            if (this.isRightClick(event) && this.mode == Mode.LIBRARY && this.rightClickLibrary(event.x(), event.y())) {
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
@@ -3199,7 +3210,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             return this.clickContextMenu(event.x(), event.y());
         }
         if (this.mode == Mode.LIBRARY) {
-            if (event.button() == 1 && this.hitLibraryScrollbar(event.x(), event.y())) {
+            if (this.isLeftClick(event) && this.hitLibraryScrollbar(event.x(), event.y())) {
                 this.libraryScrollbarDragging = true;
                 this.scrollLibraryFromMouse(event.y());
                 return true;
@@ -3225,10 +3236,10 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             if (this.projectMoreOpen && this.clickProjectMoreMenu(event.x(), event.y())) {
                 return true;
             }
-            if (event.button() == 1 && this.clickLayerHistoryButtons(event.x(), event.y())) {
+            if (this.isLeftClick(event) && this.clickLayerHistoryButtons(event.x(), event.y())) {
                 return true;
             }
-            if (event.button() == 1 && this.projectViewContains(event.x(), event.y())) {
+            if (this.isLeftClick(event) && this.projectViewContains(event.x(), event.y())) {
                 // 左键拖拽平移；未拖动则松手时视为点选格子
                 this.projectDragging = true;
                 this.projectDragMoved = false;
@@ -3245,6 +3256,14 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             return super.mouseClicked(event, doubleClick);
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private boolean isLeftClick(MouseButtonEvent event) {
+        return event.button() == this.mouseLeftButton;
+    }
+
+    private boolean isRightClick(MouseButtonEvent event) {
+        return event.button() == this.mouseRightButton;
     }
 
     private boolean clickDyePanelButtons(double mouseX, double mouseY) {
