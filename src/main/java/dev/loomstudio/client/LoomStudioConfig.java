@@ -33,6 +33,8 @@ public final class LoomStudioConfig {
         public int total = 0;
         /** 剩余待制作格子，元素为 [row, col]。 */
         public List<int[]> remaining = new ArrayList<>();
+        /** 已作为空白旗帜成品占位、禁止再当作底旗材料的背包槽位。 */
+        public List<Integer> reservedSlots = new ArrayList<>();
     }
 
     private final Path file;
@@ -45,6 +47,9 @@ public final class LoomStudioConfig {
 
     /** 工程网格默认使用重叠显示（行距 1 格，上下行旗面重叠半格）。默认关闭。 */
     public boolean defaultCompactRows = false;
+
+    /** 批量制作时是否跳过只有底色、没有图案层的空白旗帜；默认 false（不跳过，按顺序放入背包）。 */
+    public boolean skipBlankBanners = false;
 
     /** 未完成的工程制作进度；null 表示没有。 */
     public ProjectProgress projectProgress;
@@ -65,6 +70,9 @@ public final class LoomStudioConfig {
                 }
                 if (o.has("defaultCompactRows")) {
                     this.defaultCompactRows = o.get("defaultCompactRows").getAsBoolean();
+                }
+                if (o.has("skipBlankBanners")) {
+                    this.skipBlankBanners = o.get("skipBlankBanners").getAsBoolean();
                 }
                 if (o.has("projectProgress") && o.get("projectProgress").isJsonObject()) {
                     JsonObject p = o.getAsJsonObject("projectProgress");
@@ -89,6 +97,11 @@ public final class LoomStudioConfig {
                             }
                         }
                     }
+                    if (p.has("reservedSlots") && p.get("reservedSlots").isJsonArray()) {
+                        for (JsonElement e : p.getAsJsonArray("reservedSlots")) {
+                            progress.reservedSlots.add(e.getAsInt());
+                        }
+                    }
                     if (!progress.remaining.isEmpty()) {
                         this.projectProgress = progress;
                     }
@@ -108,6 +121,7 @@ public final class LoomStudioConfig {
             o.addProperty("clickIntervalMs", this.clickIntervalMs);
             o.addProperty("keyboardMode", this.keyboardMode);
             o.addProperty("defaultCompactRows", this.defaultCompactRows);
+            o.addProperty("skipBlankBanners", this.skipBlankBanners);
             if (this.projectProgress != null) {
                 JsonObject p = new JsonObject();
                 p.addProperty("projectHash", this.projectProgress.projectHash);
@@ -122,6 +136,11 @@ public final class LoomStudioConfig {
                     cells.add(c);
                 }
                 p.add("remaining", cells);
+                JsonArray reserved = new JsonArray();
+                for (int slot : this.projectProgress.reservedSlots) {
+                    reserved.add(slot);
+                }
+                p.add("reservedSlots", reserved);
                 o.add("projectProgress", p);
             }
             Files.writeString(file, GSON.toJson(o), StandardCharsets.UTF_8);
@@ -138,7 +157,8 @@ public final class LoomStudioConfig {
             && !this.projectProgress.remaining.isEmpty();
     }
 
-    public void setProjectProgress(String hash, String name, int baseOverride, int total, List<int[]> remaining) {
+    public void setProjectProgress(String hash, String name, int baseOverride, int total,
+                                   List<int[]> remaining, List<Integer> reservedSlots) {
         ProjectProgress p = new ProjectProgress();
         p.projectHash = hash == null ? "" : hash;
         p.projectName = name == null ? "" : name;
@@ -146,6 +166,9 @@ public final class LoomStudioConfig {
         p.total = total;
         for (int[] cell : remaining) {
             p.remaining.add(new int[] {cell[0], cell[1]});
+        }
+        if (reservedSlots != null) {
+            p.reservedSlots.addAll(reservedSlots);
         }
         this.projectProgress = p;
     }

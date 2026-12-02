@@ -208,6 +208,8 @@
   "gui.loomstudio.display_compact": "Display: Overlap",
   "gui.loomstudio.display_standard_toast": "Grid display: standard (2 cells per row, no overlap)",
   "gui.loomstudio.display_compact_toast": "Grid display: overlap (1-cell row spacing, half-overlap)",
+  "gui.loomstudio.skip_blank_banners": "Skip blank banners",
+  "gui.loomstudio.tooltip_skip_blank_banners": "When enabled, batch crafting skips base-only banners with no patterns; when off, each such banner is placed into the inventory in order (one banner at a time)",
   "gui.loomstudio.default_overlap": "Overlap by default",
   "gui.loomstudio.tooltip_default_overlap": "Use overlap display for multi-banner project grids by default: 1-cell row spacing so adjacent rows overlap by half a banner, easier to read multi-banner text. Synced with the Display option in project More menu.",
   "gui.loomstudio.name_exists": "An entry with this name already exists — choose another name",

@@ -278,6 +278,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private Mode mode = Mode.LOOM;
     private final Deque<Runnable> craftQueue = new ArrayDeque<>();
     private long nextCraftTime;
+    /** 染料/图案物品被放进织布槽前所在的背包槽位；制作后优先放回原处。 */
+    private int dyeOriginSlot = -1;
+    private int patternOriginSlot = -1;
     private static final int CRAFT_INTERVAL_MS = 200;
     private BannerLibrary library;
     private int selectedLibraryIndex = -1;
@@ -378,6 +381,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private int settingsIntervalMs;
     private boolean settingsKeyboardMode;
     private boolean settingsDefaultCompactRows;
+    private boolean settingsSkipBlankBanners;
     private boolean settingsDraggingSlider;
     private static final int SETTINGS_MIN = 50;
     private static final int SETTINGS_MAX = 1000;
@@ -406,6 +410,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private String projectCraftHash = "";
     private int projectCraftBaseOverride = -1;
     private int projectCraftTotal;
+    private final Set<Integer> reservedBlankBannerSlots = new HashSet<>();
     private BannerProject cachedHashProject;
     private String cachedProjectHash = "";
 
@@ -1476,17 +1481,22 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             graphics.text(this.font, tr("gui.loomstudio.click_interval_warning"), px + 10, py + 44, 0xFFB00020, false);
         }
 
-        graphics.text(this.font, tr("gui.loomstudio.keyboard_mode"), px + 10, py + 60, TEXT_COLOR, false);
-        this.drawSmallButton(graphics, px + 90, py + 56, 44, 16,
+        graphics.text(this.font, tr("gui.loomstudio.keyboard_mode"), px + 10, py + 56, TEXT_COLOR, false);
+        this.drawSmallButton(graphics, px + 90, py + 52, 44, 16,
             this.settingsKeyboardMode ? trs("gui.loomstudio.on") : trs("gui.loomstudio.off"),
             trs("gui.loomstudio.tooltip_keyboard_toggle"), mouseX, mouseY);
 
-        graphics.text(this.font, tr("gui.loomstudio.default_overlap"), px + 10, py + 76, TEXT_COLOR, false);
-        this.drawSmallButton(graphics, px + 90, py + 72, 44, 16,
+        graphics.text(this.font, tr("gui.loomstudio.default_overlap"), px + 10, py + 70, TEXT_COLOR, false);
+        this.drawSmallButton(graphics, px + 90, py + 66, 44, 16,
             this.settingsDefaultCompactRows ? trs("gui.loomstudio.on") : trs("gui.loomstudio.off"),
             trs("gui.loomstudio.tooltip_default_overlap"), mouseX, mouseY);
 
-        this.drawButton(graphics, px + 68, py + 92, 44, trs("gui.loomstudio.save"),
+        graphics.text(this.font, tr("gui.loomstudio.skip_blank_banners"), px + 10, py + 84, TEXT_COLOR, false);
+        this.drawSmallButton(graphics, px + 90, py + 80, 44, 16,
+            this.settingsSkipBlankBanners ? trs("gui.loomstudio.on") : trs("gui.loomstudio.off"),
+            trs("gui.loomstudio.tooltip_skip_blank_banners"), mouseX, mouseY);
+
+        this.drawButton(graphics, px + 68, py + 96, 44, trs("gui.loomstudio.save"),
             trs("gui.loomstudio.tooltip_settings_save"), mouseX, mouseY);
     }
 
@@ -3515,15 +3525,19 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             this.mode = Mode.LOOM;
             return true;
         }
-        if (this.inButton(mx, my, px + 90, py + 56, 44, 16)) {
+        if (this.inButton(mx, my, px + 90, py + 52, 44, 16)) {
             this.settingsKeyboardMode = !this.settingsKeyboardMode;
             return true;
         }
-        if (this.inButton(mx, my, px + 90, py + 72, 44, 16)) {
+        if (this.inButton(mx, my, px + 90, py + 66, 44, 16)) {
             this.settingsDefaultCompactRows = !this.settingsDefaultCompactRows;
             return true;
         }
-        if (this.inButton(mx, my, px + 68, py + 92, 44)) {
+        if (this.inButton(mx, my, px + 90, py + 80, 44, 16)) {
+            this.settingsSkipBlankBanners = !this.settingsSkipBlankBanners;
+            return true;
+        }
+        if (this.inButton(mx, my, px + 68, py + 96, 44)) {
             this.saveSettings();
             return true;
         }
@@ -3826,6 +3840,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         this.settingsIntervalMs = this.config.clickIntervalMs;
         this.settingsKeyboardMode = this.config.keyboardMode;
         this.settingsDefaultCompactRows = this.config.defaultCompactRows;
+        this.settingsSkipBlankBanners = this.config.skipBlankBanners;
         this.mode = Mode.SETTINGS;
     }
 
@@ -3833,6 +3848,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         this.config.clickIntervalMs = this.settingsIntervalMs;
         this.config.keyboardMode = this.settingsKeyboardMode;
         this.config.defaultCompactRows = this.settingsDefaultCompactRows;
+        this.config.skipBlankBanners = this.settingsSkipBlankBanners;
         this.config.save();
         this.keyboardMode = this.config.keyboardMode;
         // 与工程「更多」里的显示模式保持同一份配置
@@ -4144,6 +4160,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     /** 点击工程网格格子切换选中（用于选择性制作）。 */
     private void startLibraryCraft(List<BannerDesign> designs) {
+        this.dyeOriginSlot = -1;
+        this.patternOriginSlot = -1;
         this.craftQueue.clear();
         this.instantRetry = 0;
         this.pendingBaseOk = true;
@@ -4493,11 +4511,17 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             return true;
         }
         int invSlot = this.findDyeSlot(dyeColor);
+        // 先把染料槽里的旧染料放回它原来的背包位置，再放入新染料
+        if (!dyeStack.isEmpty()) {
+            this.returnSlotToOrigin(dyeSlot.index, this.dyeOriginSlot);
+            this.dyeOriginSlot = -1;
+        }
         if (invSlot >= 0) {
-            this.swapSlots(invSlot, dyeSlot.index);
-        } else {
+            this.dyeOriginSlot = invSlot;
             this.minecraft.gameMode.handleContainerInput(
-                this.menu.containerId, dyeSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+                this.menu.containerId, invSlot, 0, ContainerInput.PICKUP, this.minecraft.player);
+            this.minecraft.gameMode.handleContainerInput(
+                this.menu.containerId, dyeSlot.index, 0, ContainerInput.PICKUP, this.minecraft.player);
         }
         return true;
     }
@@ -4530,8 +4554,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
                 return false;
             }
             if (!curDye.isEmpty()) {
-                this.minecraft.gameMode.handleContainerInput(
-                    this.menu.containerId, dyeSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+                this.returnSlotToOrigin(dyeSlot.index, this.dyeOriginSlot);
+                this.dyeOriginSlot = -1;
             }
             this.splitOneDyeIntoSlot(invDye, dyeSlot.index);
         }
@@ -4540,8 +4564,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         Slot patternSlot = this.menu.getPatternSlot();
         if (target.is(net.minecraft.tags.BannerPatternTags.NO_ITEM_REQUIRED)) {
             if (patternSlot.hasItem()) {
-                this.minecraft.gameMode.handleContainerInput(
-                    this.menu.containerId, patternSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+                this.returnSlotToOrigin(patternSlot.index, this.patternOriginSlot);
+                this.patternOriginSlot = -1;
             }
         } else {
             int invPattern = this.findPatternSlot(target);
@@ -4550,7 +4574,16 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
                 return false;
             }
             if (invPattern != patternSlot.index) {
-                this.swapSlots(invPattern, patternSlot.index);
+                // 旧图案物品先回原槽，再放入新图案物品；不再用交换，避免旧物品被换到新物品的位置
+                if (patternSlot.hasItem()) {
+                    this.returnSlotToOrigin(patternSlot.index, this.patternOriginSlot);
+                    this.patternOriginSlot = -1;
+                }
+                this.patternOriginSlot = invPattern;
+                this.minecraft.gameMode.handleContainerInput(
+                    this.menu.containerId, invPattern, 0, ContainerInput.PICKUP, this.minecraft.player);
+                this.minecraft.gameMode.handleContainerInput(
+                    this.menu.containerId, patternSlot.index, 0, ContainerInput.PICKUP, this.minecraft.player);
             }
         }
 
@@ -4669,6 +4702,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     /** 从背包堆叠里拆 1 个染料放进染料槽（保证槽里只有 1 个，避免残留整叠）。 */
     private void splitOneDyeIntoSlot(int invSlot, int dyeSlotIndex) {
+        this.dyeOriginSlot = invSlot;
         this.minecraft.gameMode.handleContainerInput(this.menu.containerId, invSlot, 0, ContainerInput.PICKUP, this.minecraft.player);
         this.minecraft.gameMode.handleContainerInput(this.menu.containerId, dyeSlotIndex, 1, ContainerInput.PICKUP, this.minecraft.player);
         this.minecraft.gameMode.handleContainerInput(this.menu.containerId, invSlot, 0, ContainerInput.PICKUP, this.minecraft.player);
@@ -5420,6 +5454,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private int findBlankBannerSlot(BannerColor baseColor) {
         DyeColor dc = DyeColor.byId(baseColor.getId());
         for (Slot slot : this.menu.slots) {
+            if (this.reservedBlankBannerSlots.contains(slot.index)) {
+                continue;
+            }
             if (slot.container == this.minecraft.player.getInventory() || slot == this.menu.getBannerSlot()) {
                 ItemStack stack = slot.getItem();
                 if (!stack.isEmpty() && stack.getItem() instanceof BannerItem bi && bi.getColor() == dc
@@ -5435,6 +5472,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         int n = 0;
         DyeColor dc = DyeColor.byId(baseColor.getId());
         for (Slot slot : this.menu.slots) {
+            if (this.reservedBlankBannerSlots.contains(slot.index)) {
+                continue;
+            }
             if (slot.container == this.minecraft.player.getInventory() || slot == this.menu.getBannerSlot()) {
                 ItemStack stack = slot.getItem();
                 if (!stack.isEmpty() && stack.getItem() instanceof BannerItem bi && bi.getColor() == dc
@@ -5531,6 +5571,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     }
 
     private void startCraft(BannerDesign design) {
+        this.dyeOriginSlot = -1;
+        this.patternOriginSlot = -1;
         this.craftQueue.clear();
         this.instantRetry = 0;
         this.pendingBaseOk = true;
@@ -5554,21 +5596,65 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     /** 把旗帜槽里的成品旗移入背包（制作结束的最后一击）。 */
     private void collectBanner() {
+        // 先归还染料/图案物品，避免成品 QUICK_MOVE 先占了它们的原槽位
+        Slot dyeSlot = this.menu.getDyeSlot();
+        if (dyeSlot.hasItem()) {
+            if (this.dyeOriginSlot >= 0) {
+                this.returnSlotToOrigin(dyeSlot.index, this.dyeOriginSlot);
+                this.dyeOriginSlot = -1;
+            } else {
+                this.minecraft.gameMode.handleContainerInput(
+                    this.menu.containerId, dyeSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+            }
+        }
+        Slot patternSlot = this.menu.getPatternSlot();
+        if (patternSlot.hasItem()) {
+            if (this.patternOriginSlot >= 0) {
+                this.returnSlotToOrigin(patternSlot.index, this.patternOriginSlot);
+                this.patternOriginSlot = -1;
+            } else {
+                this.minecraft.gameMode.handleContainerInput(
+                    this.menu.containerId, patternSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+            }
+        }
         Slot bannerSlot = this.menu.getBannerSlot();
         if (bannerSlot.hasItem()) {
             this.minecraft.gameMode.handleContainerInput(
                 this.menu.containerId, bannerSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
         }
-        Slot dyeSlot = this.menu.getDyeSlot();
-        if (dyeSlot.hasItem()) {
-            this.minecraft.gameMode.handleContainerInput(
-                this.menu.containerId, dyeSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+    }
+
+    /** 把织布槽里的材料放回制作前所在的背包槽；原格放不下时退回普通 QUICK_MOVE。 */
+    private void returnSlotToOrigin(int fromSlot, int originSlot) {
+        ItemStack stack = this.menu.getSlot(fromSlot).getItem();
+        if (stack.isEmpty()) {
+            return;
         }
-        Slot patternSlot = this.menu.getPatternSlot();
-        if (patternSlot.hasItem()) {
+        if (this.canAcceptIntoSlot(originSlot, stack)) {
             this.minecraft.gameMode.handleContainerInput(
-                this.menu.containerId, patternSlot.index, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
+                this.menu.containerId, fromSlot, 0, ContainerInput.PICKUP, this.minecraft.player);
+            this.minecraft.gameMode.handleContainerInput(
+                this.menu.containerId, originSlot, 0, ContainerInput.PICKUP, this.minecraft.player);
+        } else {
+            this.minecraft.gameMode.handleContainerInput(
+                this.menu.containerId, fromSlot, 0, ContainerInput.QUICK_MOVE, this.minecraft.player);
         }
+    }
+
+    private boolean canAcceptIntoSlot(int slotIndex, ItemStack stack) {
+        if (slotIndex < 0 || slotIndex >= this.menu.slots.size()) {
+            return false;
+        }
+        Slot slot = this.menu.getSlot(slotIndex);
+        if (slot.container != this.minecraft.player.getInventory()) {
+            return false;
+        }
+        ItemStack current = slot.getItem();
+        if (current.isEmpty()) {
+            return true;
+        }
+        return ItemStack.isSameItemSameComponents(current, stack)
+            && current.getCount() + stack.getCount() <= current.getMaxStackSize();
     }
 
     /** 制作收尾：检查成品是否成功放入背包。 */
@@ -5601,11 +5687,17 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         int total;
         LoomStudioConfig.ProjectProgress saved = this.config.projectProgress;
         boolean resumed = saved != null && this.config.hasProjectProgress(hash, p.name());
+        this.reservedBlankBannerSlots.clear();
         if (resumed) {
             // 恢复上次进度：沿用保存的格子顺序与底色覆盖，不要求现在材料齐全
+            if (saved != null) {
+                this.reservedBlankBannerSlots.addAll(saved.reservedSlots);
+            }
             for (int[] rowCol : saved.remaining) {
                 BannerProject.Cell cell = new BannerProject.Cell(rowCol[0], rowCol[1]);
-                if (p.designAt(cell.row(), cell.col()) != null) {
+                BannerDesign savedDesign = p.designAt(cell.row(), cell.col());
+                if (savedDesign != null
+                    && !(this.config.skipBlankBanners && savedDesign.layers().isEmpty())) {
                     remaining.add(cell);
                 }
             }
@@ -5618,7 +5710,11 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             // 工程坐标 row 0 在底部、row rows-1 在顶部；制作顺序要求从最上面一行开始
             for (int r = p.rows() - 1; r >= 0; r--) {
                 for (int c = 0; c < p.cols(); c++) {
-                    if (p.designAt(r, c) == null) {
+                    BannerDesign design = p.designAt(r, c);
+                    if (design == null) {
+                        continue;
+                    }
+                    if (this.config.skipBlankBanners && design.layers().isEmpty()) {
                         continue;
                     }
                     BannerProject.Cell cell = new BannerProject.Cell(r, c);
@@ -5643,6 +5739,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         this.projectCraftActive = true;
         this.projectCraftPaused = false;
         this.projectPauseRequested = false;
+        this.dyeOriginSlot = -1;
+        this.patternOriginSlot = -1;
         this.craftQueue.clear();
         this.instantRetry = 0;
         this.pendingBaseOk = true;
@@ -5682,6 +5780,34 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             this.craftQueue.add(this::beginNextProjectCell);
             return;
         }
+        if (design.layers().isEmpty()) {
+            if (this.config.skipBlankBanners) {
+                // 跳过空白旗帜：只标记完成，不占用背包槽
+                this.completedCells.add(cell);
+                this.projectCraftRemaining.remove(cell);
+                this.saveProjectCraftProgress();
+                if (this.projectCraftRemaining.isEmpty()) {
+                    this.finishProjectCraft();
+                } else {
+                    this.craftQueue.add(this::beginNextProjectCell);
+                }
+                return;
+            }
+            // 不跳过：从背包空白旗帜堆里拆 1 面，放到下一个空背包槽作为成品占位
+            BannerColor blankBase = this.craftBaseOverride != null ? this.craftBaseOverride : design.baseColor();
+            if (!this.checkMaterials(List.of(design))) {
+                this.pauseProjectCraft(true);
+                return;
+            }
+            if (this.findFirstEmptyInventorySlot() < 0) {
+                this.setStatus(trs("gui.loomstudio.project_pause_inventory_full"));
+                this.pauseProjectCraft(true);
+                return;
+            }
+            this.craftQueue.add(() -> this.outputOneBlankBanner(blankBase));
+            this.craftQueue.add(() -> this.finishProjectCell(cell));
+            return;
+        }
         if (!this.canCraftWithoutClogging(design)) {
             this.setStatus(trs("gui.loomstudio.project_pause_inventory_full"));
             this.pauseProjectCraft(true);
@@ -5703,6 +5829,48 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         }
         this.craftQueue.add(this::collectBanner);
         this.craftQueue.add(() -> this.finishProjectCell(cell));
+    }
+
+    /** 空白旗帜（只有底色、没有图案层）在批量制作中的输出：从背包拆 1 面到空槽。 */
+    private void outputOneBlankBanner(BannerColor baseColor) {
+        int source = this.findBlankBannerSlot(baseColor);
+        int target = this.findFirstEmptyInventorySlot();
+        if (source < 0) {
+            this.setStatus(trs("gui.loomstudio.missing_blank_banner", this.colorName(DyeColor.byId(baseColor.getId()))));
+            this.pauseProjectCraft(true);
+            return;
+        }
+        if (target < 0) {
+            this.setStatus(trs("gui.loomstudio.project_pause_inventory_full"));
+            this.pauseProjectCraft(true);
+            return;
+        }
+        this.reservedBlankBannerSlots.add(target);
+        ItemStack sourceStack = this.menu.getSlot(source).getItem();
+        if (sourceStack.getCount() <= 1) {
+            this.minecraft.gameMode.handleContainerInput(this.menu.containerId, source, 0, ContainerInput.PICKUP, this.minecraft.player);
+            this.minecraft.gameMode.handleContainerInput(this.menu.containerId, target, 0, ContainerInput.PICKUP, this.minecraft.player);
+        } else {
+            // 整叠拿起 → 右键目标槽只放 1 面 → 剩余放回原槽
+            this.minecraft.gameMode.handleContainerInput(this.menu.containerId, source, 0, ContainerInput.PICKUP, this.minecraft.player);
+            this.minecraft.gameMode.handleContainerInput(this.menu.containerId, target, 1, ContainerInput.PICKUP, this.minecraft.player);
+            this.minecraft.gameMode.handleContainerInput(this.menu.containerId, source, 0, ContainerInput.PICKUP, this.minecraft.player);
+        }
+    }
+
+    private int findFirstEmptyInventorySlot() {
+        int best = -1;
+        int bestOrder = Integer.MAX_VALUE;
+        for (Slot slot : this.menu.slots) {
+            if (slot.container == this.minecraft.player.getInventory() && slot.getItem().isEmpty()) {
+                int order = slot.getContainerSlot();
+                if (order < bestOrder) {
+                    bestOrder = order;
+                    best = slot.index;
+                }
+            }
+        }
+        return best;
     }
 
     private void finishProjectCell(BannerProject.Cell cell) {
@@ -5796,11 +5964,13 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         }
         this.config.setProjectProgress(this.projectCraftHash,
             this.currentProject == null ? "" : this.currentProject.name(),
-            this.projectCraftBaseOverride, this.projectCraftTotal, cells);
+            this.projectCraftBaseOverride, this.projectCraftTotal, cells,
+            new ArrayList<>(this.reservedBlankBannerSlots));
         this.config.save();
     }
 
     private void clearProjectCraftProgress() {
+        this.reservedBlankBannerSlots.clear();
         this.config.clearProjectProgress();
         this.config.save();
     }

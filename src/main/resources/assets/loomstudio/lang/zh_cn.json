@@ -208,6 +208,8 @@
   "gui.loomstudio.display_compact": "显示：重叠",
   "gui.loomstudio.display_standard_toast": "网格显示：标准（每行占 2 格，互不重叠）",
   "gui.loomstudio.display_compact_toast": "网格显示：重叠（行距 1 格，上下行重叠半格）",
+  "gui.loomstudio.skip_blank_banners": "跳过空白旗帜",
+  "gui.loomstudio.tooltip_skip_blank_banners": "开启后批量制作会跳过只有底色、没有图案的旗帜；关闭时这类旗帜也会按顺序各放 1 面进背包",
   "gui.loomstudio.default_overlap": "默认重叠显示",
   "gui.loomstudio.tooltip_default_overlap": "多旗工程网格默认用重叠显示：行距 1 格，上下行旗面重叠半格，方便看多旗文字连读；与工程「更多」里的显示模式同步。",
   "gui.loomstudio.name_exists": "已有相同名称的条目，请换一个名字",
