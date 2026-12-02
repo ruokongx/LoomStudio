@@ -1160,6 +1160,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
 
     /** 解析右预览区当前显示内容：收藏库模式看选中条目；无选中时看右栏旗帜槽实时内容。 */
     private PreviewTarget resolvePreviewTarget() {
+        if (this.materialsEntry != null && this.materialsEntry.project() != null) {
+            return new PreviewTarget(null, BannerPatternLayers.EMPTY, this.materialsEntry.project());
+        }
         if (this.mode == Mode.PROJECT && this.colorReplaceOpen && this.currentProject != null) {
             boolean hasColors = this.colorReplaceSource >= 0 && this.colorReplaceTarget >= 0;
             if (this.currentProject.cellCount() > 1) {
@@ -2084,10 +2087,13 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         graphics.text(this.font, Component.literal(zoomLabel), xo + PANEL_RIGHT - zoomW - 6,
             yo + PANEL_BOTTOM - 10, 0xFF6E6E6E, false);
 
-        // 悬停提示操作方式（拖动/更多菜单打开时不显示，避免盖住菜单项）
+        // 悬停提示只在下方状态文字框上显示，避免鼠标扫过网格时提示乱飞
+        int hintX = xo + PANEL_X + 2;
+        int hintY = yo + PANEL_BOTTOM - 10;
+        int hintW = PANEL_RIGHT - PANEL_X - 4;
         if (!this.projectDragging && !this.projectMoreOpen
-            && mouseX >= viewX && mouseX < viewX + PROJECT_AVAIL_W
-            && mouseY >= viewY && mouseY < viewY + PROJECT_AVAIL_H) {
+            && mouseX >= hintX && mouseX < hintX + hintW
+            && mouseY >= hintY - 2 && mouseY < hintY + 10) {
             this.setHoverTooltip(graphics, tr("gui.loomstudio.tooltip_project_grid"), mouseX, mouseY);
         }
     }
@@ -2309,8 +2315,19 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private static final int MORE_W = 64;
     private static final int MORE_ITEM_H = 16;
 
+    /** 工程模式「更多」→「详情」：查看当前工程需要的底色旗/染料/图案物品数量。 */
+    private void openProjectDetails() {
+        if (this.currentProject == null) {
+            return;
+        }
+        this.materialsEntry = BannerLibrary.transientProject(this.currentProject.name(), this.currentProject);
+        this.detailsScroll = 0;
+        this.detailsScrollbarDragging = false;
+    }
+
     private List<String> projectMoreItems() {
         return List.of(
+            trs("gui.loomstudio.ctx_details"),
             trs("gui.loomstudio.reset"),
             trs("gui.loomstudio.delete_layer"),
             trs(this.projectCompactRows ? "gui.loomstudio.display_compact" : "gui.loomstudio.display_standard")
@@ -2369,9 +2386,10 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             this.projectMoreOpen = false;
             if (hit >= 0 && hit < items.size()) {
                 switch (hit) {
-                    case 0 -> this.runAction(Action.RESET_PROJECT);
-                    case 1 -> this.openLayerDelete();
-                    case 2 -> this.toggleProjectDisplayMode();
+                    case 0 -> this.openProjectDetails();
+                    case 1 -> this.runAction(Action.RESET_PROJECT);
+                    case 2 -> this.openLayerDelete();
+                    case 3 -> this.toggleProjectDisplayMode();
                     default -> { }
                 }
             }

@@ -29,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.3.0+26.1.jar` → 用于 26.1
-  - `loomstudio-0.3.0+26.2.jar` → 用于 26.2
-  - `loomstudio-0.3.0+26.3.jar` → 用于 26.3
+  - `loomstudio-0.3.1+26.1.jar` → 用于 26.1
+  - `loomstudio-0.3.1+26.2.jar` → 用于 26.2
+  - `loomstudio-0.3.1+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -60,6 +60,7 @@
   - **批量制作逐面预检材料**：缺料或背包满时自动暂停并保存进度；关界面补材料后载入工程点「继续」即可接着做
   - 制作顺序为从上到下、每行从左到右；完成格子会标绿
   - 预览层列右键可上移/下移/删除图层，支持撤回/重做/重置
+  - 「更多」菜单内可查看当前工程详情（所需底色旗 / 染料 / 图案物品数量），也可重置、删除图层、切换显示模式
   - 工程界面右上角红叉直接返回织布界面
 - **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **导入/导出**
@@ -103,7 +104,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.3.0+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.3.1+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试

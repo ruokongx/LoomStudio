@@ -99,6 +99,12 @@ public final class BannerLibrary {
         }
     }
 
+    /** 仅用于临时详情展示，不写入收藏库。 */
+    public static Entry transientProject(String name, BannerProject project) {
+        return new Entry("transient-" + System.nanoTime(), name == null ? "" : name,
+            System.currentTimeMillis(), Kind.PROJECT, null, project);
+    }
+
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final int VERSION = 2;
 

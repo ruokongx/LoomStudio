@@ -160,7 +160,7 @@
   "gui.loomstudio.tooltip_recolor_apply": "应用颜色替换",
   "gui.loomstudio.recolor_swatch_tooltip": "%s（点击选择）",
   "gui.loomstudio.more": "更多",
-  "gui.loomstudio.tooltip_more": "更多操作（重置 / 删除图层 / 显示模式）",
+  "gui.loomstudio.tooltip_more": "更多操作（详情 / 重置 / 删除图层 / 显示模式）",
   "gui.loomstudio.delete_layer": "删除图层",
   "gui.loomstudio.tooltip_save_project": "把当前工程保存进收藏库",
   "gui.loomstudio.project_saved": "工程「%s」已保存",

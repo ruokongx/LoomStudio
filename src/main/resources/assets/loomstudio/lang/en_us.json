@@ -160,7 +160,7 @@
   "gui.loomstudio.tooltip_recolor_apply": "Apply the color replacement",
   "gui.loomstudio.recolor_swatch_tooltip": "%s (click to choose)",
   "gui.loomstudio.more": "More",
-  "gui.loomstudio.tooltip_more": "More actions (reset / delete layer / display mode)",
+  "gui.loomstudio.tooltip_more": "More actions (details / reset / delete layer / display mode)",
   "gui.loomstudio.delete_layer": "Delete layer",
   "gui.loomstudio.tooltip_save_project": "Save the current project to favorites",
   "gui.loomstudio.project_saved": "Project \"%s\" saved",
