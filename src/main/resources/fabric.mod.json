@@ -3,7 +3,7 @@
   "id": "loomstudio",
   "version": "${version}",
   "name": "织布工坊",
-  "description": "织布工坊：为第三方服务器纯生存环境高效织出大型旗帜画的纯客户端整合模组（支持 Minecraft 26.1~26.3）。",
+  "description": "织布工坊：为第三方服务器纯生存环境高效织出大型旗帜画的纯客户端整合模组（支持 Minecraft 26.1~26.3，每个版本单独构建）。",
   "authors": [
     "RuoKong"
   ],
@@ -24,7 +24,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": ">=26.1 <26.4",
+    "minecraft": "~${minecraft_version}",
     "java": ">=25"
   }
 }

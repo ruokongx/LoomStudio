@@ -2,6 +2,8 @@
 
 # LoomStudio（织布工坊）
 
+<img src="src/main/resources/assets/loomstudio/icon.png" width="96" align="right" alt="LoomStudio 图标">
+
 面向《我的世界》Java 版 **26.1 ~ 26.3 / Fabric / 纯客户端** 的整合型旗帜织布模组。
 
 在第三方服务器纯生存环境下，用多面旗帜拼成大型图案（旗帜画）。融合了多款旗帜工具的思路与格式：
@@ -23,21 +25,22 @@
 
 ## 支持版本
 
-**支持 Minecraft Java 版 26.1 ~ 26.3（含 26.1.x / 26.2.x 补丁版）**，同一个 jar 通用。
+**支持 Minecraft Java 版 26.1 / 26.2 / 26.3**（26.x 各小版本改动过渲染管线类型，二进制不兼容，因此**按版本分别构建**）。
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
-- 代码基于 26.x 的官方命名与新版 GUI 提取式渲染 API，并通过小型兼容层处理 26.1/26.2/26.3 的差异：
-  - 26.1 的 `setScreen` 在 `Minecraft` 上，26.2+ 移到 `Gui` → 使用版本感知的 Mixin 插件
-  - 26.3 的 `GpuTextureView` 换了包名 → 反射读取纹理尺寸
-  - 26.1 的 `ToastManager` 在 `Minecraft` 上，26.2+ 移到 `Gui` → 反射兼容
+- Release 里会提供三个 jar：
+  - `loomstudio-0.2.1+26.1.jar` → 用于 26.1
+  - `loomstudio-0.2.1+26.2.jar` → 用于 26.2
+  - `loomstudio-0.2.1+26.3.jar` → 用于 26.3
+- **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
 ## 下载与安装
 
-编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)。
+编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)，**请下载与你的 MC 版本对应的那个 jar**。
 
 1. 安装 Minecraft Java 版 **26.1 / 26.2 / 26.3** 之一 + Fabric Loader（≥ 0.20.1）
-2. 把本模组 jar 放进 `.minecraft/mods/`（Fabric API 非必需）
+2. 把对应版本的模组 jar 放进 `.minecraft/mods/`（Fabric API 非必需）
 3. 启动游戏即可（纯客户端模组，服务器无需安装）
 
 > 仓库内不提交编译产物（`build/` 已被 .gitignore 忽略），需要自行构建见下方「构建」。
@@ -83,12 +86,24 @@
 
 ## 构建
 
-需要 JDK 25。使用项目内 Gradle Wrapper（在 `loomstudio/` 目录下）：
+需要 JDK 25。按目标 MC 版本分别构建（在 `loomstudio/` 目录下，**切换版本前先 `clean`**）：
 
 ```bash
-gradlew build      # 产出 build/libs/loomstudio-0.2.0+26.1-26.3.jar
+# 26.3（默认）
+gradlew clean build
+
+# 26.1
+gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfabric_api_version=0.155.3+26.1.2
+
+# 26.2
+gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
+```
+
+每次产出 `build/libs/loomstudio-0.2.1+<mc 版本>.jar` 及对应的 sources jar。
+
+```bash
 gradlew test       # 运行单元测试
-gradlew runClient  # 开发环境启动游戏
+gradlew runClient  # 开发环境启动游戏（默认 26.3）
 ```
 
 > 构建需设 `JAVA_HOME` 指向 JDK 25。
