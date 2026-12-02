@@ -2,7 +2,6 @@ package dev.loomstudio.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.loomstudio.core.BannerColor;
 import dev.loomstudio.core.dictionary.BannerDictionary;
 import dev.loomstudio.core.BannerDesign;
@@ -26,9 +25,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -446,9 +447,13 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         this.bannerAtlasH = 256;
         try {
             AbstractTexture tex = this.minecraft.getTextureManager().getTexture(Sheets.BANNER_SHEET);
-            GpuTextureView view = tex.getTextureView();
-            this.bannerAtlasW = view.getWidth(0);
-            this.bannerAtlasH = view.getHeight(0);
+            // 26.1/26.2 的 GpuTextureView 在 blaze3d 包，26.3 移到了 renderpearl API；
+            // 用反射读取尺寸，保证同一个 jar 能跨 26.1~26.3 使用。
+            int[] size = this.readTextureViewSize(tex);
+            if (size != null) {
+                this.bannerAtlasW = size[0];
+                this.bannerAtlasH = size[1];
+            }
         } catch (Throwable ignored) {
         }
 
@@ -4872,8 +4877,80 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     }
 
     private void showToast(boolean ok, String title, String message) {
-        SystemToast.addOrUpdate(this.minecraft.gui.toastManager(), TOAST_ID,
+        ToastManager manager = this.toastManagerCompat();
+        if (manager == null) {
+            return;
+        }
+        SystemToast.addOrUpdate(manager, TOAST_ID,
             Component.literal((ok ? "✓ " : "✗ ") + title), Component.literal(message));
+    }
+
+    /** 26.1 的 ToastManager 在 Minecraft 上，26.2+ 移到 Gui 上；反射兼容两个版本。 */
+    private ToastManager toastManagerCompat() {
+        try {
+            Object gui = Minecraft.class.getField("gui").get(Minecraft.getInstance());
+            if (gui != null) {
+                Object manager = gui.getClass().getMethod("toastManager").invoke(gui);
+                if (manager instanceof ToastManager tm) {
+                    return tm;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            Object manager = Minecraft.class.getMethod("getToastManager").invoke(Minecraft.getInstance());
+            if (manager instanceof ToastManager tm) {
+                return tm;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** 反射读取纹理视图尺寸（GpuTextureView 在不同版本包名/实现不同）。 */
+    private int[] readTextureViewSize(AbstractTexture texture) {
+        try {
+            Object view;
+            try {
+                view = texture.getClass().getMethod("getTextureView").invoke(texture);
+            } catch (NoSuchMethodException e) {
+                view = AbstractTexture.class.getMethod("getTextureView").invoke(texture);
+            }
+            if (view == null) {
+                return null;
+            }
+            java.lang.reflect.Method width = findMethodRecursive(view.getClass(), "getWidth", int.class);
+            java.lang.reflect.Method height = findMethodRecursive(view.getClass(), "getHeight", int.class);
+            if (width == null || height == null) {
+                return null;
+            }
+            Object w = width.invoke(view, 0);
+            Object h = height.invoke(view, 0);
+            if (w instanceof Integer wi && h instanceof Integer hi) {
+                return new int[] {wi, hi};
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static java.lang.reflect.Method findMethodRecursive(Class<?> type, String name, Class<?>... params) {
+        java.util.ArrayDeque<Class<?>> queue = new java.util.ArrayDeque<>();
+        queue.add(type);
+        while (!queue.isEmpty()) {
+            Class<?> current = queue.poll();
+            try {
+                java.lang.reflect.Method method = current.getMethod(name, params);
+                method.setAccessible(true);
+                return method;
+            } catch (NoSuchMethodException ignored) {
+            }
+            if (current.getSuperclass() != null) {
+                queue.add(current.getSuperclass());
+            }
+            java.util.Collections.addAll(queue, current.getInterfaces());
+        }
+        return null;
     }
 
     private BannerDesign bannerStackToDesign(ItemStack stack) {

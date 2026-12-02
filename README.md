@@ -2,7 +2,7 @@
 
 # LoomStudio（织布工坊）
 
-面向《我的世界》Java 版 **26.3 / Fabric / 纯客户端** 的整合型旗帜织布模组。
+面向《我的世界》Java 版 **26.1 ~ 26.3 / Fabric / 纯客户端** 的整合型旗帜织布模组。
 
 在第三方服务器纯生存环境下，用多面旗帜拼成大型图案（旗帜画）。融合了多款旗帜工具的思路与格式：
 
@@ -23,22 +23,22 @@
 
 ## 支持版本
 
-**仅支持 Minecraft Java 版 26.3**（Fabric Loader ≥ 0.20.1、Fabric API 对应 26.3、Java ≥ 25）。
+**支持 Minecraft Java 版 26.1 ~ 26.3（含 26.1.x / 26.2.x 补丁版）**，同一个 jar 通用。
 
-- 本模组没有做多版本适配，代码直接使用 26.3 的官方命名与新版 GUI 提取式渲染 API
-  （`GuiGraphicsExtractor`、`extractBackground` / `extractRenderState` 等），无法在 1.21.x、1.20.x 或更早版本编译/运行。
-- 源码与文档里出现的「1.20.5+」「1.13–1.20.4」等字样，只是旗帜组件/命令文本格式所属的原版版本说明，
-  **不代表本模组支持这些版本**。
-- `fabric.mod.json` 中写的是 `"minecraft": "~26.3"`，含义是仅 26.3.x 补丁版本，不会匹配 1.2x 等旧版本。
+- 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
+- 代码基于 26.x 的官方命名与新版 GUI 提取式渲染 API，并通过小型兼容层处理 26.1/26.2/26.3 的差异：
+  - 26.1 的 `setScreen` 在 `Minecraft` 上，26.2+ 移到 `Gui` → 使用版本感知的 Mixin 插件
+  - 26.3 的 `GpuTextureView` 换了包名 → 反射读取纹理尺寸
+  - 26.1 的 `ToastManager` 在 `Minecraft` 上，26.2+ 移到 `Gui` → 反射兼容
+- 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
 ## 下载与安装
 
 编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)。
 
-1. 安装 Minecraft Java 版 26.3 + Fabric Loader（≥ 0.20.1）
-2. 安装对应 26.3 的 Fabric API
-3. 把本模组 jar 放进 `.minecraft/mods/`
-4. 启动游戏即可（纯客户端模组，服务器无需安装）
+1. 安装 Minecraft Java 版 **26.1 / 26.2 / 26.3** 之一 + Fabric Loader（≥ 0.20.1）
+2. 把本模组 jar 放进 `.minecraft/mods/`（Fabric API 非必需）
+3. 启动游戏即可（纯客户端模组，服务器无需安装）
 
 > 仓库内不提交编译产物（`build/` 已被 .gitignore 忽略），需要自行构建见下方「构建」。
 
@@ -86,7 +86,7 @@
 需要 JDK 25。使用项目内 Gradle Wrapper（在 `loomstudio/` 目录下）：
 
 ```bash
-gradlew build      # 产出 build/libs/loomstudio-0.1.0+26.3.jar
+gradlew build      # 产出 build/libs/loomstudio-0.2.0+26.1-26.3.jar
 gradlew test       # 运行单元测试
 gradlew runClient  # 开发环境启动游戏
 ```
@@ -97,7 +97,7 @@ gradlew runClient  # 开发环境启动游戏
 
 本项目以 **MIT** 许可发布，作者 RuoKong，详见 [LICENSE](LICENSE)。
 
-感谢以下项目与创作者（本项目为面向 MC 26.3 的独立实现，参考了它们的设计思路、文件格式或映射数据）：
+感谢以下项目与创作者（本项目为面向 MC 26.x 的独立实现，参考了它们的设计思路、文件格式或映射数据）：
 
 - [Better Looms](https://github.com/FridayFaerie/better-looms) — FridayFaerie
 - [Loombook](https://github.com/dogwhale65/loombook) — dogwhale65 / Nightfall Studios

@@ -2,9 +2,11 @@
   "required": true,
   "package": "dev.loomstudio.mixin",
   "compatibilityLevel": "JAVA_25",
+  "plugin": "dev.loomstudio.mixin.LoomStudioMixinPlugin",
   "client": [
     "SlotAccessor",
-    "GuiMixin"
+    "GuiMixin",
+    "MinecraftScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

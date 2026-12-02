@@ -26,7 +26,9 @@ public abstract class GuiMixin {
             if (mc.player != null) {
                 LoomStudioScreen custom = new LoomStudioScreen(
                     loomScreen.getMenu(), mc.player.getInventory(), loomScreen.getTitle());
-                ((Gui) (Object) this).setScreen(custom);
+                // 26.1~26.3 都存在 Minecraft#setScreenAndShow；Gui#setScreen 在 26.1 还不存在，
+                // 具体挂哪个类由 LoomStudioMixinPlugin 按版本决定。
+                mc.setScreenAndShow(custom);
                 ci.cancel();
             }
         }
