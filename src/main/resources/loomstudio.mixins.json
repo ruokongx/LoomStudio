@@ -6,7 +6,10 @@
   "client": [
     "SlotAccessor",
     "GuiMixin",
-    "MinecraftScreenMixin"
+    "MinecraftScreenMixin",
+    "WorldScanGameModeMixin",
+    "WorldScanKeyboardMixin",
+    "WorldScanTickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -7,8 +7,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -188,7 +190,14 @@ public final class BannerLibrary {
             arr.add(o);
         }
         root.add("entries", arr);
-        Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+        // 先写临时文件再替换，避免保存中途崩溃把收藏库写成半截 JSON
+        Path tmp = file.resolveSibling(file.getFileName().toString() + ".tmp");
+        Files.writeString(tmp, GSON.toJson(root), StandardCharsets.UTF_8);
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /** 添加单旗帜收藏。 */
@@ -236,65 +245,17 @@ public final class BannerLibrary {
     // ------------------------------------------------------------------
 
     private static JsonObject designToJson(BannerDesign d) {
-        JsonObject o = new JsonObject();
-        o.addProperty("baseColor", d.baseColor().mcName());
-        JsonArray layers = new JsonArray();
-        for (PatternLayer layer : d.layers()) {
-            JsonObject lo = new JsonObject();
-            lo.addProperty("patternId", layer.modernId());
-            lo.addProperty("dyeColor", layer.color().mcName());
-            layers.add(lo);
-        }
-        o.add("layers", layers);
-        return o;
+        return BannerJson.designToJson(d);
     }
 
     private static BannerDesign designFromJson(JsonObject o) {
-        BannerColor base = BannerColor.fromName(o.get("baseColor").getAsString());
-        List<PatternLayer> layers = new ArrayList<>();
-        if (o.has("layers")) {
-            for (var el : o.getAsJsonArray("layers")) {
-                JsonObject lo = el.getAsJsonObject();
-                Integer pid = MappingTable.patternIdFromModernId(lo.get("patternId").getAsString());
-                if (pid == null) {
-                    throw new IllegalArgumentException("未知图案 " + lo.get("patternId").getAsString());
-                }
-                BannerColor color = BannerColor.fromName(lo.get("dyeColor").getAsString());
-                layers.add(new PatternLayer(pid, color));
-            }
-        }
-        return new BannerDesign(base, layers);
+        return BannerJson.designFromJson(o);
     }
 
     private static JsonObject projectToJson(BannerProject p) {
-        JsonObject o = new JsonObject();
-        o.addProperty("name", p.name());
-        o.addProperty("rows", p.rows());
-        o.addProperty("cols", p.cols());
-        JsonArray cells = new JsonArray();
-        for (Map.Entry<BannerProject.Cell, BannerDesign> e : p.designs().entrySet()) {
-            JsonObject co = designToJson(e.getValue());
-            co.addProperty("row", e.getKey().row());
-            co.addProperty("col", e.getKey().col());
-            cells.add(co);
-        }
-        o.add("cells", cells);
-        return o;
+        return BannerJson.projectToJson(p);
     }
 
     private static BannerProject projectFromJson(JsonObject o) {
-        String name = o.get("name").getAsString();
-        int rows = o.get("rows").getAsInt();
-        int cols = o.get("cols").getAsInt();
-        Map<BannerProject.Cell, BannerDesign> designs = new LinkedHashMap<>();
-        if (o.has("cells")) {
-            for (var el : o.getAsJsonArray("cells")) {
-                JsonObject co = el.getAsJsonObject();
-                int r = co.get("row").getAsInt();
-                int c = co.get("col").getAsInt();
-                designs.put(new BannerProject.Cell(r, c), designFromJson(co));
-            }
-        }
-        return new BannerProject(name, rows, cols, designs);
-    }
-}
+        return BannerJson.projectFromJson(o);
+    }}

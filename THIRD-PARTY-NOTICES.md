@@ -24,7 +24,7 @@
 - 项目：MinecraftBannerDesigner / MC 旗帜编辑器
 - 作者 / 版权：Copyright (c) 2025 345ljh
 - 仓库：https://github.com/345ljh/MinecraftBannerDesigner
-- 参考内容：`.banner` 工程文件格式，以及颜色 / 图案 ID 与短码映射表数据。
+- 参考内容：`.banner` 工程文件格式、颜色 / 图案 ID 与短码映射表数据，以及 1.20.5+ `/give` 容器指令（每箱最多 27 面旗帜）的生成方式。
 - 许可证：MIT（见下方「MIT 许可证文本」）。
 
 ## 4. Creative Crafting Menus

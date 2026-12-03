@@ -8,6 +8,8 @@ public enum Format {
     BANNER_CODE,
     /** Loombook 的单条/数组 SavedBanner JSON。 */
     LOOMBOOK_JSON,
+    /** LoomStudio 的无损工程 JSON（entries，含工程网格与单旗类型）。 */
+    LOOMSTUDIO_JSON,
     /** {@code /give} 命令（新组件语法）。 */
     GIVE_COMMAND,
     UNKNOWN

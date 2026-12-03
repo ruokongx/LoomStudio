@@ -12,6 +12,11 @@ import java.util.List;
 public record ParseResult(
     List<BannerProject> projects,
     List<BannerDesign> designs,
-    List<String> warnings
+    List<String> warnings,
+    List<NamedDesign> namedDesigns
 ) {
+    /** 兼容只含工程/无名单面旗帜的解析器。 */
+    public ParseResult(List<BannerProject> projects, List<BannerDesign> designs, List<String> warnings) {
+        this(projects, designs, warnings, List.of());
+    }
 }

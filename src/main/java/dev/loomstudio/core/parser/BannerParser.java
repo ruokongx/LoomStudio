@@ -35,6 +35,9 @@ public final class BannerParser {
                     warnIfUncraftable(d, null, warnings);
                 }
             }
+            case LOOMSTUDIO_JSON -> {
+                return new LoomStudioJsonParser().parse(text);
+            }
             case GIVE_COMMAND -> {
                 BannerDesign d = new GiveCommandParser().parse(text);
                 designs.add(d);

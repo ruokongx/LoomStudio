@@ -8,6 +8,10 @@ public final class FormatSniffer {
     /** banner code：b + 底色数字 + 若干 (短码 + 颜色数字)。 */
     private static final Pattern BANNER_CODE = Pattern.compile("^b\\d+([a-z]+\\d+)*$");
 
+    /** LoomStudio 工程 JSON 的固定头部。 */
+    private static final Pattern LOOMSTUDIO_JSON =
+        Pattern.compile("(?s)\"format\"\\s*:\\s*\"loomstudio\"");
+
     private FormatSniffer() {
     }
 
@@ -16,13 +20,19 @@ public final class FormatSniffer {
             return Format.UNKNOWN;
         }
         String t = text.trim();
+        if (t.startsWith("\uFEFF")) {
+            t = t.substring(1).trim();
+        }
         if (t.isEmpty()) {
             return Format.UNKNOWN;
         }
         if (t.startsWith("/give") || t.startsWith("give ")) {
             return Format.GIVE_COMMAND;
         }
-        if (t.startsWith("{") || t.startsWith("[")) {
+        if (t.startsWith("{")) {
+            return LOOMSTUDIO_JSON.matcher(t).find() ? Format.LOOMSTUDIO_JSON : Format.LOOMBOOK_JSON;
+        }
+        if (t.startsWith("[")) {
             return Format.LOOMBOOK_JSON;
         }
         if (BANNER_CODE.matcher(t).matches()) {

@@ -1,5 +1,3 @@
-> **本项目已停止维护，欢迎 Fork 后自行修改和发布。**
-
 # LoomStudio（织布工坊）
 
 <img src="src/main/resources/assets/loomstudio/icon.png" width="96" align="right" alt="LoomStudio 图标">
@@ -29,9 +27,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.3.3+26.1.jar` → 用于 26.1
-  - `loomstudio-0.3.3+26.2.jar` → 用于 26.2
-  - `loomstudio-0.3.3+26.3.jar` → 用于 26.3
+  - `loomstudio-0.4.0+26.1.jar` → 用于 26.1
+  - `loomstudio-0.4.0+26.2.jar` → 用于 26.2
+  - `loomstudio-0.4.0+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -64,10 +62,14 @@
   - 「更多」菜单内可查看当前工程详情（所需底色旗 / 染料 / 图案物品数量），也可重置、删除图层、切换显示模式
   - 工程界面右上角红叉直接返回织布界面
   - 大预览悬停显示单面旗帜信息（底色 + 各层图案/颜色）；工程多旗帜预览不显示
-  - 图案材料名称不区分颜色（例如只显示「波纹边」，不显示「白色波纹边」）- **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
+  - 图案材料名称不区分颜色（例如只显示「波纹边」，不显示「白色波纹边」）
+- **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **导入/导出**
-  - 导入：`.banner`、Banner Writer 代码、Loombook JSON、`/give` 命令（自动嗅探）
-  - 导出：`.banner` / JSON 文件，或复制 banner code 到剪贴板
+  - 导入按钮：`.banner` 工程文件、Loombook JSON（单旗帜）、LoomStudio 工程 JSON（无损）、剪贴板（自动识别 `.banner` / 工程 JSON / Loombook JSON / banner code / `/give`）、字典、世界扫描
+  - **从世界扫描**：靠近目标墙后依次点击墙面的两个角（选角时用粒子标记，HUD 提示当前步骤），读取已加载区块内的墙旗/立旗并按「上→下、左→右」生成工程；空位保持空白，选区上限 64×64 / 4096 格；扫描时点击会被拦截，不会破坏方块/打开容器，Esc 取消。织布机容器若在扫描途中被服务器关闭，扫描结果会缓存，重新打开织布机后自动载入
+  - 导出按钮：`.banner` 文件（MinecraftBannerDesigner 兼容，保留网格）、**工程 JSON** 文件（LoomStudio 无损：保留单旗/工程类型、名称、行列、空位）、Loombook JSON 文件（单旗帜；工程会拍平）、复制 `.banner`、复制 banner code、复制 `/give`（单面旗帜直接给；多旗帜按 MBD 风格每 27 面装一箱。命令通常超过聊天栏 256 字符，请用命令方块）
+  - 导入文件自动识别 UTF-8 / UTF-16 / GB18030 编码；无法识别的名称会用文件名/默认名兜底（只影响新导入，旧收藏库条目不自动改名）
+  - 超过 6 层的旗帜仍可导入、收藏、预览和导出，但生存织布机自动制作会拒绝并提示改用 `/give`；设计不会被截断或修改
   - 游戏内文件选择器（默认下载目录，可切换盘符）、导入预览、导出面板
 - **旗帜字典**：内置可搜索的单字符字典（数据可在 `config/loomstudio/dictionary.txt` 替换），搜索后右侧预览并导入收藏库/载入工程
 - **材料预检**：制作前显示所需底色 + 染料数量 + 图案物品；工程批量制作时按面预检，缺料自动暂停
@@ -90,8 +92,38 @@
 - `defaultCompactRows`：工程网格默认是否使用重叠显示，默认关闭（与工程「更多」里的显示模式联动）。
 - `skipBlankBanners`：批量制作时是否跳过只有底色、没有图案层的空白旗帜，默认关闭；关闭时会按顺序把这类旗帜各放 1 面进背包，方便按顺序摆放。
 
+`config/loomstudio/library.json`：收藏库数据，当前 version 2 JSON；单旗条目为 `kind:"banner"` + `design`，工程条目为 `kind:"project"` + `project`（含 `rows` / `cols` / 稀疏 `cells`），设计字段与工程 JSON 共用同一套编解码。
+
 `config/loomstudio/dictionary.txt`：旗帜字典数据（首次运行自动释放内置字典），格式为每行
 `字符,纵向格数,列数,行:列:底色[:图案:颜色]...`，可直接替换以更新字典。内置字典包含中文字符与 26 个英文字母（大小写各一份，单面旗帜一个字母）。
+
+## 数据存储与版本隔离
+
+模组不向系统全局目录写数据，所有数据都在当前游戏实例（`gameDir`）内：
+
+```text
+<gameDir>/config/loomstudio/
+  config.json       设置
+  library.json      收藏库（version 2）
+  dictionary.txt    旗帜字典
+<gameDir>/loomstudio/export/
+  *.banner / *.json 等导出文件
+```
+
+本仓库测试环境使用 HMCL 的版本隔离，26.1 / 26.2 / 26.3 各自拥有独立 `gameDir`：
+
+```text
+Minecraft/.minecraft/versions/26.1-Fabric/config/loomstudio/
+Minecraft/.minecraft/versions/26.2-Fabric/config/loomstudio/
+Minecraft/.minecraft/versions/26.3-Fabric/config/loomstudio/
+```
+
+因此默认情况下三个版本各有一份收藏库、设置和字典，**不会互相读取，也不会自动迁移**。
+
+- 复制整个 Minecraft 文件夹到另一台电脑：上述数据随文件夹一起复制，仍然存在。
+- 只复制 `mods` 或世界存档：不会带走收藏库/设置，需要额外复制 `config/loomstudio/`。
+- 如果启动器把多个版本指向同一个 `gameDir`（未开启版本隔离），多个版本会共享同一份配置；这是目录结构/启动器行为，模组不做全局数据合并。
+- 跨版本迁移：把 `config/loomstudio/` 目录复制到目标实例即可；`library.json` 读取兼容旧 version 1 的 `code` 条目。
 
 ## 构建
 
@@ -108,7 +140,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.3.3+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.4.0+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试
