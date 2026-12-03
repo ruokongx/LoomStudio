@@ -1,3 +1,5 @@
+> **本项目已停止维护，欢迎 Fork 后自行修改和发布。**
+
 # LoomStudio（织布工坊）
 
 <img src="src/main/resources/assets/loomstudio/icon.png" width="96" align="right" alt="LoomStudio 图标">
@@ -27,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.4.0+26.1.jar` → 用于 26.1
-  - `loomstudio-0.4.0+26.2.jar` → 用于 26.2
-  - `loomstudio-0.4.0+26.3.jar` → 用于 26.3
+  - `loomstudio-0.4.1+26.1.jar` → 用于 26.1
+  - `loomstudio-0.4.1+26.2.jar` → 用于 26.2
+  - `loomstudio-0.4.1+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -65,7 +67,7 @@
   - 图案材料名称不区分颜色（例如只显示「波纹边」，不显示「白色波纹边」）
 - **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **导入/导出**
-  - 导入按钮：`.banner` 工程文件、Loombook JSON（单旗帜）、LoomStudio 工程 JSON（无损）、剪贴板（自动识别 `.banner` / 工程 JSON / Loombook JSON / banner code / `/give`）、字典、世界扫描
+  - 导入按钮：`.banner` 工程文件、Loombook JSON（单旗帜）、LoomStudio 工程 JSON（无损）、剪贴板（自动识别 `.banner` / 工程 JSON / Loombook JSON / banner code / `/give`；兼容 MBD 停止更新前生成的 1.13 旧 NBT 箱子指令，会自动还原成工程）、字典、世界扫描
   - **从世界扫描**：靠近目标墙后依次点击墙面的两个角（选角时用粒子标记，HUD 提示当前步骤），读取已加载区块内的墙旗/立旗并按「上→下、左→右」生成工程；空位保持空白，选区上限 64×64 / 4096 格；扫描时点击会被拦截，不会破坏方块/打开容器，Esc 取消。织布机容器若在扫描途中被服务器关闭，扫描结果会缓存，重新打开织布机后自动载入
   - 导出按钮：`.banner` 文件（MinecraftBannerDesigner 兼容，保留网格）、**工程 JSON** 文件（LoomStudio 无损：保留单旗/工程类型、名称、行列、空位）、Loombook JSON 文件（单旗帜；工程会拍平）、复制 `.banner`、复制 banner code、复制 `/give`（单面旗帜直接给；多旗帜按 MBD 风格每 27 面装一箱。命令通常超过聊天栏 256 字符，请用命令方块）
   - 导入文件自动识别 UTF-8 / UTF-16 / GB18030 编码；无法识别的名称会用文件名/默认名兜底（只影响新导入，旧收藏库条目不自动改名）
@@ -140,7 +142,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.4.0+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.4.1+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试

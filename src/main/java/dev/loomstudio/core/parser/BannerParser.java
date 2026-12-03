@@ -39,6 +39,10 @@ public final class BannerParser {
                 return new LoomStudioJsonParser().parse(text);
             }
             case GIVE_COMMAND -> {
+                // MBD 停止更新前仍可能生成 1.13 旧 NBT 箱子指令；优先识别并还原为工程
+                if (LegacyMbdGiveParser.looksLike(text)) {
+                    return new LegacyMbdGiveParser().parse(text);
+                }
                 BannerDesign d = new GiveCommandParser().parse(text);
                 designs.add(d);
                 warnIfUncraftable(d, null, warnings);
