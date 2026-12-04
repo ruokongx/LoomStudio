@@ -42,6 +42,12 @@ public final class LoomStudioMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith("GuiMixin")) {
             return !this.is261;
         }
+        if (mixinClassName.endsWith("GuiRenderMixin")) {
+            return this.is261;
+        }
+        if (mixinClassName.endsWith("HudRenderMixin")) {
+            return !this.is261;
+        }
         return true;
     }
 

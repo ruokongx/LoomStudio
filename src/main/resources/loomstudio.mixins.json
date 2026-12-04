@@ -6,6 +6,8 @@
   "client": [
     "SlotAccessor",
     "GuiMixin",
+    "GuiRenderMixin",
+    "HudRenderMixin",
     "MinecraftScreenMixin",
     "WorldScanGameModeMixin",
     "WorldScanKeyboardMixin",

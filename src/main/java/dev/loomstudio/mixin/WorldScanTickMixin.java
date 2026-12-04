@@ -1,5 +1,7 @@
 package dev.loomstudio.mixin;
 
+import dev.loomstudio.client.MaterialHud;
+import dev.loomstudio.client.PlacementAssistHud;
 import dev.loomstudio.client.WorldBannerScanner;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +15,9 @@ public abstract class WorldScanTickMixin {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void loomstudio$scanTick(CallbackInfo ci) {
-        WorldBannerScanner.tick((Minecraft) (Object) this);
+        Minecraft mc = (Minecraft) (Object) this;
+        WorldBannerScanner.tick(mc);
+        MaterialHud.tick(mc);
+        PlacementAssistHud.tick(mc);
     }
 }

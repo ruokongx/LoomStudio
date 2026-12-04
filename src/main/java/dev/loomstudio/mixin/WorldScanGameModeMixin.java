@@ -1,5 +1,6 @@
 package dev.loomstudio.mixin;
 
+import dev.loomstudio.client.PlacementAssistHud;
 import dev.loomstudio.client.WorldBannerScanner;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.client.player.LocalPlayer;
@@ -40,11 +41,21 @@ public abstract class WorldScanGameModeMixin {
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
     private void loomstudio$scanRightClick(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
                                            CallbackInfoReturnable<InteractionResult> cir) {
+        PlacementAssistHud.prepareUse(player.getItemInHand(hand));
         if (WorldBannerScanner.isActive()) {
             WorldBannerScanner.onBlockClick(hit.getBlockPos(), hit.getDirection());
             // 必须返回 Success：PASS 会让 Minecraft.startUseItem 继续尝试副手，
             // 同一次右键会触发两次 useItemOn，直接把同一个方块当成第二个角。
             cir.setReturnValue(InteractionResult.SUCCESS);
+        }
+    }
+
+    @Inject(method = "useItemOn", at = @At("RETURN"))
+    private void loomstudio$assistPlaceBanner(LocalPlayer player, InteractionHand hand, BlockHitResult hit,
+                                              CallbackInfoReturnable<InteractionResult> cir) {
+        if (!WorldBannerScanner.isActive() && cir.getReturnValue() != null
+            && cir.getReturnValue().consumesAction()) {
+            PlacementAssistHud.commitUse(player.isCreative());
         }
     }
 
