@@ -25,19 +25,19 @@
 
 ## 支持版本
 
-**支持 Minecraft Java 版 26.1 / 26.2 / 26.3**（26.x 各小版本改动过渲染管线类型，二进制不兼容，因此**按版本分别构建**）。
+**支持 Minecraft Java 版 26.1 / 26.1.1 / 26.1.2 / 26.2 / 26.3**（26.1 / 26.2 / 26.3 的主要 API 有二进制差异，因此按大版本分别构建；26.1.x 补丁版共用 26.1 构建）。
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.4.4+26.1.jar` → 用于 26.1
-  - `loomstudio-0.4.4+26.2.jar` → 用于 26.2
-  - `loomstudio-0.4.4+26.3.jar` → 用于 26.3
+  - `loomstudio-0.4.5+26.1.jar` → 用于 26.1 / 26.1.1 / 26.1.2
+  - `loomstudio-0.4.5+26.2.jar` → 用于 26.2
+  - `loomstudio-0.4.5+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
 ## 下载与安装
 
-编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)，**请下载与你的 MC 版本对应的那个 jar**。
+编译好的 jar 见 [Releases](https://github.com/ruokongx/LoomStudio/releases)，**请下载与你的 MC 版本对应的那个 jar；26.1.0～26.1.2 使用同一个 26.1 jar**。
 
 1. 安装 Minecraft Java 版 **26.1 / 26.2 / 26.3** 之一 + Fabric Loader（≥ 0.20.1）
 2. 把对应版本的模组 jar 放进 `.minecraft/mods/`（Fabric API 非必需）
@@ -153,13 +153,13 @@ Minecraft/.minecraft/versions/26.3-Fabric/config/loomstudio/
 gradlew clean build
 
 # 26.1
-gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfabric_api_version=0.155.3+26.1.2
+gradlew clean build -Pminecraft_version=26.1.2 -Pminecraft_version_range=26.1 -Pfabric_api_version=0.155.3+26.1.2
 
 # 26.2
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.4.4+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.4.5+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试
