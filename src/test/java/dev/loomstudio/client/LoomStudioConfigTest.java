@@ -43,12 +43,18 @@ class LoomStudioConfigTest {
         LoomStudioConfig config = new LoomStudioConfig(file);
         config.returnMode = LoomStudioConfig.ReturnMode.FORCED_ORDER;
         config.craftOrder = LoomStudioConfig.CraftOrder.COLUMN;
+        config.projectionBackground = dev.loomstudio.core.projection.ProjectionBackground.WHITE_CONCRETE;
+        config.projectionOverlayMode = dev.loomstudio.core.projection.ProjectionOverlayMode.OVERLAP;
         config.save();
 
         LoomStudioConfig loaded = new LoomStudioConfig(file);
         loaded.load();
         assertEquals(LoomStudioConfig.ReturnMode.FORCED_ORDER, loaded.returnMode);
         assertEquals(LoomStudioConfig.CraftOrder.COLUMN, loaded.craftOrder);
+        assertEquals(dev.loomstudio.core.projection.ProjectionBackground.WHITE_CONCRETE,
+            loaded.projectionBackground);
+        assertEquals(dev.loomstudio.core.projection.ProjectionOverlayMode.OVERLAP,
+            loaded.projectionOverlayMode);
     }
 
     @Test

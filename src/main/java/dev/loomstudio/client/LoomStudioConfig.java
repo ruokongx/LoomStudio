@@ -6,6 +6,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.loomstudio.core.projection.ProjectionBackground;
+import dev.loomstudio.core.projection.ProjectionOverlayMode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -74,6 +76,12 @@ public final class LoomStudioConfig {
     /** 工程批量制作顺序；默认逐行。 */
     public CraftOrder craftOrder = CraftOrder.ROW;
 
+    /** 导出 Litematica 投影时放在旗帜背后的支撑方块。 */
+    public ProjectionBackground projectionBackground = ProjectionBackground.LIGHT_GRAY_CONCRETE;
+
+    /** 叠加旗帜的投影导出方式。 */
+    public ProjectionOverlayMode projectionOverlayMode = ProjectionOverlayMode.NORMAL;
+
     /** 未完成的工程制作进度；null 表示没有。 */
     public ProjectProgress projectProgress;
 
@@ -104,6 +112,20 @@ public final class LoomStudioConfig {
                 if (o.has("craftOrder")) {
                     try {
                         this.craftOrder = CraftOrder.valueOf(o.get("craftOrder").getAsString());
+                    } catch (IllegalArgumentException ignored) {
+                        // 旧配置或未知值使用默认
+                    }
+                }
+                if (o.has("projectionBackground")) {
+                    try {
+                        this.projectionBackground = ProjectionBackground.valueOf(o.get("projectionBackground").getAsString());
+                    } catch (IllegalArgumentException ignored) {
+                        // 旧配置或未知值使用默认
+                    }
+                }
+                if (o.has("projectionOverlayMode")) {
+                    try {
+                        this.projectionOverlayMode = ProjectionOverlayMode.valueOf(o.get("projectionOverlayMode").getAsString());
                     } catch (IllegalArgumentException ignored) {
                         // 旧配置或未知值使用默认
                     }
@@ -165,6 +187,8 @@ public final class LoomStudioConfig {
             o.addProperty("defaultCompactRows", this.defaultCompactRows);
             o.addProperty("returnMode", this.returnMode.name());
             o.addProperty("craftOrder", this.craftOrder.name());
+            o.addProperty("projectionBackground", this.projectionBackground.name());
+            o.addProperty("projectionOverlayMode", this.projectionOverlayMode.name());
             if (this.projectProgress != null) {
                 JsonObject p = new JsonObject();
                 p.addProperty("projectHash", this.projectProgress.projectHash);

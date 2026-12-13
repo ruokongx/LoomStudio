@@ -29,9 +29,9 @@
 
 - 运行环境：Fabric Loader ≥ 0.20.1、Java ≥ 25；**不需要 Fabric API**（其他模组需要时可自行安装）
 - Release 里会提供三个 jar：
-  - `loomstudio-0.4.3+26.1.jar` → 用于 26.1
-  - `loomstudio-0.4.3+26.2.jar` → 用于 26.2
-  - `loomstudio-0.4.3+26.3.jar` → 用于 26.3
+  - `loomstudio-0.4.4+26.1.jar` → 用于 26.1
+  - `loomstudio-0.4.4+26.2.jar` → 用于 26.2
+  - `loomstudio-0.4.4+26.3.jar` → 用于 26.3
 - **不要混用**：26.3 构建的 jar 放到 26.1 会因渲染管线类差异崩溃（`NoSuchFieldError`）
 - 不支持 1.21.x、1.20.x 或更早版本；源码/文档里出现的「1.20.5+」「1.13–1.20.4」等字样只是旗帜组件/命令文本格式的版本说明。
 
@@ -75,12 +75,15 @@
 - **详情面板**：收藏库条目右键「详情」显示文字统计（总旗帜数 / 总层数 / 底色旗帜 / 染料 / 图案物品数量），右侧保留大预览，支持滚轮与拖动滚动条
 - **材料 HUD**：材料详情底部「显示 HUD」会在关闭界面后把材料清单显示在游戏 HUD 右上角；切换项目、工程完成、打开导入/导出流程或再次点击「隐藏 HUD」时关闭
 - **导入/导出**
-  - 导入按钮：`.banner` 工程文件、Loombook JSON（单旗帜）、LoomStudio 工程 JSON（无损）、剪贴板（自动识别 `.banner` / 工程 JSON / Loombook JSON / banner code / `/give`；兼容 MBD 停止更新前生成的 1.13 旧 NBT 箱子指令，会自动还原成工程）、字典、世界扫描
+  - 导入按钮：`.banner` 工程文件、Loombook JSON（单旗帜）、LoomStudio 工程 JSON（无损）、**Litematica `.litematic` 投影**、剪贴板（自动识别 `.banner` / 工程 JSON / Loombook JSON / banner code / `/give`；兼容 MBD 停止更新前生成的 1.13 旧 NBT 箱子指令，会自动还原成工程）、字典、世界扫描
   - **从世界扫描**：靠近目标墙后依次点击墙面的两个角（选角时用粒子标记，HUD 提示当前步骤），读取已加载区块内的墙旗/立旗并按「上→下、左→右」生成工程；空位保持空白，选区上限 64×64 / 4096 格；扫描时点击会被拦截，不会破坏方块/打开容器，Esc 取消。织布机容器若在扫描途中被服务器关闭，扫描结果会缓存，重新打开织布机后自动载入
-  - 导出按钮：`.banner` 文件（MinecraftBannerDesigner 兼容，保留网格）、**工程 JSON** 文件（LoomStudio 无损：保留单旗/工程类型、名称、行列、空位）、Loombook JSON 文件（单旗帜；工程会拍平）、复制 `.banner`、复制 banner code、复制 `/give`（单面旗帜直接给；多旗帜按 MBD 风格每 27 面装一箱。命令通常超过聊天栏 256 字符，请用命令方块）
+  - 导出按钮：`.banner` 文件（MinecraftBannerDesigner 兼容，保留网格）、**工程 JSON** 文件（LoomStudio 无损：保留单旗/工程类型、名称、行列、空位）、Loombook JSON 文件（单旗帜；工程会拍平）、复制 `.banner`、复制 banner code、复制 `/give`（单面旗帜直接给；多旗帜按 MBD 风格每 27 面装一箱。命令通常超过聊天栏 256 字符，请用命令方块）、**Litematica `.litematic` 投影**（带支撑背景，可选择背景方块与正常/叠加行距）
   - 导入文件自动识别 UTF-8 / UTF-16 / GB18030 编码；无法识别的名称会用文件名/默认名兜底（只影响新导入，旧收藏库条目不自动改名）
   - 超过 6 层的旗帜仍可导入、收藏、预览和导出，但生存织布机自动制作会拒绝并提示改用 `/give`；设计不会被截断或修改
   - 游戏内文件选择器（默认下载目录，可切换盘符）、导入预览、导出面板
+  - 投影导入会把所有旗帜汇总成一个二维工程；同一格有重复旗帜时采用第一面并提示
+  - 投影导出会自动为每面旗帜铺**两格高**的支撑背景：旗帜上格后方一格，旗帜下半部分对应的下一格也铺背景。默认 **浅灰色混凝土**：完整固体、生存可获得、中性灰色对黑白旗帜都有对比；可选白色/灰色混凝土、石砖、平滑石头
+  - 投影行距支持：**正常**（行距 2 格、上下旗帜不重叠）/ **叠加**（行距 1 格、上下旗帜贴图重叠）
 - **旗帜字典**：内置可搜索的单字符字典（数据可在 `config/loomstudio/dictionary.txt` 替换），搜索后右侧预览并导入收藏库/载入工程
 - **材料预检**：制作前显示所需底色 + 染料数量 + 图案物品；工程批量制作时按面预检，缺料自动暂停
 
@@ -94,7 +97,9 @@
   "keyboardMode": true,
   "defaultCompactRows": false,
   "returnMode": "STACK",
-  "craftOrder": "ROW"
+  "craftOrder": "ROW",
+  "projectionBackground": "LIGHT_GRAY_CONCRETE",
+  "projectionOverlayMode": "NORMAL"
 }
 ```
 
@@ -103,6 +108,8 @@
 - `defaultCompactRows`：工程网格默认显示方式，默认常规（关闭）；「制作」页可切换常规/叠加，与工程「更多」里的显示选项联动。
 - `returnMode`：批量制作成品返回方式，`STACK` 叠加 / `ORDER` 顺序 / `FORCED_ORDER` 强制顺序；强制顺序会移动挡路物品，且需要空的腾挪槽。
 - `craftOrder`：工程批量制作顺序，`ROW` 逐行 / `COLUMN` 逐列。
+- `projectionBackground`：导出 Litematica 投影时的支撑背景方块，默认 `LIGHT_GRAY_CONCRETE`；可选 `WHITE_CONCRETE` / `GRAY_CONCRETE` / `STONE_BRICKS` / `SMOOTH_STONE`。
+- `projectionOverlayMode`：投影行距，`NORMAL` 正常（2 格）/ `OVERLAP` 叠加（1 格）。
 
 `config/loomstudio/library.json`：收藏库数据，当前 version 2 JSON；单旗条目为 `kind:"banner"` + `design`，工程条目为 `kind:"project"` + `project`（含 `rows` / `cols` / 稀疏 `cells`），设计字段与工程 JSON 共用同一套编解码。
 
@@ -119,7 +126,7 @@
   library.json      收藏库（version 2）
   dictionary.txt    旗帜字典
 <gameDir>/loomstudio/export/
-  *.banner / *.json 等导出文件
+  *.banner / *.json / *.litematic 等导出文件
 ```
 
 本仓库测试环境使用 HMCL 的版本隔离，26.1 / 26.2 / 26.3 各自拥有独立 `gameDir`：
@@ -152,7 +159,7 @@ gradlew clean build -Pminecraft_version=26.1 -Pminecraft_version_range=26.1 -Pfa
 gradlew clean build -Pminecraft_version=26.2 -Pminecraft_version_range=26.2 -Pfabric_api_version=0.161.0+26.2
 ```
 
-每次产出 `build/libs/loomstudio-0.4.3+<mc 版本>.jar` 及对应的 sources jar。
+每次产出 `build/libs/loomstudio-0.4.4+<mc 版本>.jar` 及对应的 sources jar。
 
 ```bash
 gradlew test       # 运行单元测试

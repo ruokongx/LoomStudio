@@ -16,6 +16,11 @@ import dev.loomstudio.core.PatternLayer;
 import dev.loomstudio.core.parser.BannerParser;
 import dev.loomstudio.core.parser.NamedDesign;
 import dev.loomstudio.core.parser.ParseResult;
+import dev.loomstudio.core.projection.LitematicaIO;
+import dev.loomstudio.core.projection.ProjectionBackground;
+import dev.loomstudio.core.projection.ProjectionBanner;
+import dev.loomstudio.core.projection.ProjectionData;
+import dev.loomstudio.core.projection.ProjectionOverlayMode;
 import dev.loomstudio.mixin.SlotAccessor;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -338,10 +343,15 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     private int pickerSelected = -1;
     private String pickerLabel = "";
     private String pickerFilter = ".banner";
+    private String pickerKind = "";
 
     // 导出界面
     private boolean exportUiOpen = false;
     private List<BannerLibrary.Entry> exportEntries = List.of();
+
+    // 投影导出
+    private boolean projectionExportOpen = false;
+    private BannerLibrary.Entry projectionExportEntry = null;
 
     // 工程模式「更多」折叠菜单 / 删除图层
     private boolean projectMoreOpen = false;
@@ -728,6 +738,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             this.drawLayerDeleteOverlay(graphics, xo, yo, mouseX, mouseY);
         } else if (this.importTypeOpen) {
             this.drawImportTypeChooser(graphics, xo, yo, mouseX, mouseY);
+        } else if (this.projectionExportOpen) {
+            this.drawProjectionExportUi(graphics, xo, yo, mouseX, mouseY);
         } else if (this.exportUiOpen) {
             this.drawExportUi(graphics, xo, yo, mouseX, mouseY);
         } else if (this.pendingImport != null) {
@@ -962,7 +974,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     // ------------------------------------------------------------------
 
     private boolean overlayCoversRightPanel() {
-        return this.messageOpen || this.crafting || this.renaming;
+        return this.messageOpen || this.crafting || this.renaming || this.projectionExportOpen;
     }
 
     private void applyLoomSlotVisibility() {
@@ -1708,7 +1720,8 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         this.drawButton(graphics, px + 88, py + 48, 80, trs("gui.loomstudio.clipboard"), trs("gui.loomstudio.tooltip_clipboard"), mouseX, mouseY);
         this.drawButton(graphics, px + 8, py + 70, 76, trs("gui.loomstudio.import_dict"), trs("gui.loomstudio.tooltip_import_dict"), mouseX, mouseY);
         this.drawButton(graphics, px + 88, py + 70, 80, trs("gui.loomstudio.scan_from_world"), trs("gui.loomstudio.tooltip_scan_from_world"), mouseX, mouseY);
-        graphics.text(this.font, tr("gui.loomstudio.import_format_hint"), px + 8, py + 98, 0xFF6E6E6E, false);
+        this.drawButton(graphics, px + 8, py + 88, 160, trs("gui.loomstudio.import_litematic"), trs("gui.loomstudio.tooltip_import_litematic"), mouseX, mouseY);
+        graphics.text(this.font, tr("gui.loomstudio.import_format_hint"), px + 8, py + 110, 0xFF6E6E6E, false);
     }
 
     /** 收藏库条目右键菜单（重命名 / 删除 / 详情 / 导出 / 编辑）。 */
@@ -3318,7 +3331,7 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         int px = xo + PANEL_X;
         int py = yo + PANEL_Y;
         int pw = SETTINGS_W;
-        int ph = SETTINGS_H;
+        int ph = SETTINGS_H + 26;
         graphics.fill(px, py, px + pw, py + ph, PANEL_BG);
         this.drawRaisedFrame(graphics, px, py, pw, ph);
         this.drawCloseButton(graphics, px + pw - CLOSE_BTN - 4, py + 4, mouseX, mouseY, trs("gui.loomstudio.close"));
@@ -3354,6 +3367,116 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             trs("gui.loomstudio.tooltip_export_copy_code"), mouseX, mouseY);
         this.drawButton(graphics, px + 88, py + 94, 80, trs("gui.loomstudio.copy_give"),
             trs("gui.loomstudio.tooltip_export_copy_give"), mouseX, mouseY);
+        this.drawButton(graphics, px + 8, py + 116, 160, trs("gui.loomstudio.export_litematic"),
+            trs("gui.loomstudio.tooltip_export_litematic"), mouseX, mouseY);
+    }
+
+    /** 投影导出设置：背景方块 + 叠加模式。 */
+    private void drawProjectionExportUi(GuiGraphicsExtractor graphics, int xo, int yo, int mouseX, int mouseY) {
+        BannerLibrary.Entry entry = this.projectionExportEntry;
+        if (entry == null || entry.project() == null) {
+            return;
+        }
+        BannerProject project = entry.project();
+        int px = xo + PANEL_X;
+        int py = yo + PANEL_Y;
+        int pw = SETTINGS_W;
+        int ph = SETTINGS_H;
+        graphics.fill(px, py, px + pw, py + ph, PANEL_BG);
+        this.drawRaisedFrame(graphics, px, py, pw, ph);
+        this.drawCloseButton(graphics, px + pw - CLOSE_BTN - 4, py + 4, mouseX, mouseY, trs("gui.loomstudio.close"));
+        graphics.text(this.font, Component.literal(this.font.plainSubstrByWidth(
+                trs("gui.loomstudio.projection_export_title"), pw - 24)),
+            px + 8, py + 6, TEXT_COLOR, false);
+        this.drawSectionDivider(graphics, px + 4, py + 17, pw - 8);
+        graphics.text(this.font, Component.literal(this.font.plainSubstrByWidth(
+                trs("gui.loomstudio.projection_export_project", project.name(), project.cellCount()), pw - 20)),
+            px + 8, py + 22, 0xFF6E6E6E, false);
+
+        this.drawButton(graphics, px + 8, py + 48, 160,
+            trs("gui.loomstudio.projection_background", trs(this.config.projectionBackground.translationKey())),
+            trs("gui.loomstudio.tooltip_projection_background"), mouseX, mouseY);
+        this.drawButton(graphics, px + 8, py + 70, 160,
+            trs("gui.loomstudio.projection_overlay", trs(this.config.projectionOverlayMode.translationKey())),
+            trs("gui.loomstudio.tooltip_projection_overlay"), mouseX, mouseY);
+        this.drawButton(graphics, px + 8, py + 94, 76,
+            trs("gui.loomstudio.projection_export_button"), trs("gui.loomstudio.tooltip_projection_export"), mouseX, mouseY);
+        this.drawButton(graphics, px + 88, py + 94, 80,
+            trs("gui.loomstudio.cancel"), trs("gui.loomstudio.close"), mouseX, mouseY);
+    }
+
+    private boolean clickProjectionExport(double mx, double my) {
+        int px = this.leftPos + PANEL_X;
+        int py = this.topPos + PANEL_Y;
+        if (this.hitCloseButton(px + SETTINGS_W - CLOSE_BTN - 4, py + 4, mx, my)) {
+            this.projectionExportOpen = false;
+            return true;
+        }
+        if (this.inButton(mx, my, px + 8, py + 48, 160)) {
+            this.config.projectionBackground = this.config.projectionBackground.next();
+            this.config.save();
+            return true;
+        }
+        if (this.inButton(mx, my, px + 8, py + 70, 160)) {
+            this.config.projectionOverlayMode = this.config.projectionOverlayMode.next();
+            this.config.save();
+            return true;
+        }
+        if (this.inButton(mx, my, px + 8, py + 94, 76)) {
+            this.exportProjectionNow();
+            return true;
+        }
+        if (this.inButton(mx, my, px + 88, py + 94, 80)) {
+            this.projectionExportOpen = false;
+            return true;
+        }
+        return true;
+    }
+
+    private void openProjectionExport() {
+        if (this.exportEntries.size() != 1 || this.exportEntries.get(0).project() == null) {
+            this.showToast(false, trs("gui.loomstudio.export_failed"),
+                trs("gui.loomstudio.projection_export_single_project"));
+            return;
+        }
+        this.projectionExportEntry = this.exportEntries.get(0);
+        this.exportUiOpen = false;
+        this.projectionExportOpen = true;
+    }
+
+    private void exportProjectionNow() {
+        BannerLibrary.Entry entry = this.projectionExportEntry;
+        if (entry == null || entry.project() == null) {
+            return;
+        }
+        BannerProject project = entry.project();
+        try {
+            ProjectionData data = ProjectionData.fromProject(project, this.config.projectionOverlayMode);
+            if (data.isEmpty()) {
+                this.showToast(false, trs("gui.loomstudio.projection_export_failed"),
+                    trs("gui.loomstudio.projection_no_banners"));
+                return;
+            }
+            Path dir = this.minecraft.gameDirectory.toPath().resolve("loomstudio").resolve("export");
+            Files.createDirectories(dir);
+            String base = this.sanitizeFileBase(project.name());
+            Path file = this.uniqueProjectionFile(dir, base);
+            LitematicaIO.write(file, data, this.config.projectionBackground);
+            this.showToast(true, trs("gui.loomstudio.projection_export_done"),
+                trs("gui.loomstudio.exported_file", file.toString()));
+            this.projectionExportOpen = false;
+        } catch (Exception e) {
+            this.showToast(false, trs("gui.loomstudio.projection_export_failed"), e.getMessage());
+        }
+    }
+    private Path uniqueProjectionFile(Path dir, String base) {
+        Path file = dir.resolve(base + ".litematic");
+        int suffix = 2;
+        while (Files.exists(file)) {
+            file = dir.resolve(base + " (" + suffix + ").litematic");
+            suffix++;
+        }
+        return file;
     }
 
     /** 游戏内文件选择器（导入用）。 */
@@ -3753,6 +3876,9 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         if (this.filePickerOpen) {
             return this.isLeftClick(event) ? this.clickFilePicker(event) : true;
         }
+        if (this.projectionExportOpen) {
+            return this.isLeftClick(event) ? this.clickProjectionExport(event.x(), event.y()) : true;
+        }
         if (this.exportUiOpen) {
             return this.isLeftClick(event) ? this.clickExportUi(event.x(), event.y()) : true;
         }
@@ -3977,6 +4103,11 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             this.startWorldScan();
             return true;
         }
+        if (this.inButton(mx, my, px + 8, py + 88, 160)) {
+            this.importTypeOpen = false;
+            this.openFilePicker("litematic");
+            return true;
+        }
         return true;
     }
 
@@ -4087,6 +4218,10 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
         }
         if (this.inButton(mx, my, px + 88, py + 94, 80)) {
             this.exportCopyGive();
+            return true;
+        }
+        if (this.inButton(mx, my, px + 8, py + 116, 160)) {
+            this.openProjectionExport();
             return true;
         }
         return true;
@@ -4962,6 +5097,10 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
                 this.filePickerOpen = false;
                 return true;
             }
+            if (this.projectionExportOpen) {
+                this.projectionExportOpen = false;
+                return true;
+            }
             if (this.exportUiOpen) {
                 this.exportUiOpen = false;
                 return true;
@@ -5507,11 +5646,17 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
     // ------------------------------------------------------------------
 
     private void openFilePicker(String kind) {
-        this.pickerFilter = "banner".equals(kind) ? ".banner" : ".json";
-        this.pickerLabel = switch (kind) {
+        this.pickerKind = kind == null ? "" : kind;
+        this.pickerFilter = switch (this.pickerKind) {
+            case "banner" -> ".banner";
+            case "litematic" -> ".litematic";
+            default -> ".json";
+        };
+        this.pickerLabel = switch (this.pickerKind) {
             case "banner" -> ".banner";
             case "loombook" -> "Loombook JSON";
             case "loomstudio" -> trs("gui.loomstudio.import_loomstudio");
+            case "litematic" -> "Litematica";
             default -> "";
         };
         this.filePickerOpen = true;
@@ -5593,9 +5738,15 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
             return;
         }
         try {
-            String text = TextFileReader.read(file);
+            String lowerName = file.getFileName() == null
+                ? "" : file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
             this.filePickerOpen = false;
-            this.beginImport(text, fileNameStem(file));
+            if ("litematic".equals(this.pickerKind) || lowerName.endsWith(".litematic")) {
+                this.beginProjectionImport(file);
+            } else {
+                String text = TextFileReader.read(file);
+                this.beginImport(text, fileNameStem(file));
+            }
         } catch (Exception e) {
             this.showToast(false, trs("gui.loomstudio.import_failed"), e.getMessage());
         }
@@ -5622,6 +5773,41 @@ public class LoomStudioScreen extends AbstractContainerScreen<LoomMenu> {
                 return;
             }
             this.pendingImport = new ImportPreview(result, items);
+        } catch (Exception e) {
+            this.showToast(false, trs("gui.loomstudio.import_failed"), e.getMessage());
+        }
+    }
+
+    private void beginProjectionImport(Path file) {
+        MaterialHud.hide();
+        PlacementAssistHud.disable();
+        try {
+            String fallbackName = fileNameStem(file);
+            ProjectionData projection = LitematicaIO.read(file, fallbackName);
+            if (projection.isEmpty()) {
+                this.showToast(false, trs("gui.loomstudio.import_failed"),
+                    trs("gui.loomstudio.projection_no_banners"));
+                return;
+            }
+            ProjectionData.ProjectConversion conversion = projection.toProject(fallbackName);
+            List<String> warnings = new ArrayList<>(projection.warnings());
+            warnings.addAll(conversion.warnings());
+            int layers = projection.overlayLayers().size();
+            if (layers > 1) {
+                warnings.add(trs("gui.loomstudio.projection_duplicate_import_warning", layers));
+            }
+            ParseResult result = new ParseResult(
+                List.of(conversion.project()), List.of(), warnings, List.of());
+            List<ImportItem> items = this.buildImportItems(result);
+            if (items.isEmpty()) {
+                this.showToast(false, trs("gui.loomstudio.import_failed"),
+                    trs("gui.loomstudio.projection_no_banners"));
+                return;
+            }
+            this.pendingImport = new ImportPreview(result, items);
+            this.mode = Mode.LIBRARY;
+            this.setStatus(trs("gui.loomstudio.projection_imported",
+                projection.banners().size(), conversion.project().cellCount()));
         } catch (Exception e) {
             this.showToast(false, trs("gui.loomstudio.import_failed"), e.getMessage());
         }
